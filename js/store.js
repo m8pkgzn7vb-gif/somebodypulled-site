@@ -1,0 +1,254 @@
+/* =========================================================
+   Data layer. Talks to Supabase when js/config.js is filled in,
+   otherwise runs a DEMO backend stored in this browser only.
+   Both expose the same async API: window.SPStore
+   ========================================================= */
+(function (g) {
+  "use strict";
+  const SP = g.SP;
+  const cfg = g.SP_CONFIG || {};
+  const LIVE = !!(cfg.supabaseUrl && cfg.supabaseAnonKey);
+  const ALL_PERMS = SP.PERMS.map(p => p.id);
+
+  function loadScript(src) {
+    return new Promise((res, rej) => {
+      const s = document.createElement("script");
+      s.src = src; s.onload = res; s.onerror = () => rej(new Error("Could not load " + src));
+      document.head.appendChild(s);
+    });
+  }
+  const clone = o => JSON.parse(JSON.stringify(o));
+  function mergeAll(rows) {
+    const out = {};
+    for (const k of Object.keys(SP.DEFAULTS)) out[k] = SP.merge(SP.DEFAULTS[k], rows[k]);
+    return out;
+  }
+
+  /* =================== SUPABASE =================== */
+  function supabaseStore() {
+    let client = null;
+    async function sb() {
+      if (client) return client;
+      if (!g.supabase) await loadScript("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js");
+      client = g.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+      });
+      return client;
+    }
+    const ok = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
+
+    return {
+      mode: "live",
+      async loadContent() {
+        const c = await sb();
+        const rows = ok(await c.from("site_content").select("key,value"));
+        const map = {}; rows.forEach(r => (map[r.key] = r.value));
+        return mergeAll(map);
+      },
+      async contentMeta() {
+        const c = await sb();
+        return ok(await c.from("site_content").select("key,updated_at,updated_by"));
+      },
+      async saveContent(key, value) {
+        const c = await sb();
+        ok(await c.from("site_content").upsert({ key, value }, { onConflict: "key" }));
+      },
+      /* ---- auth ---- */
+      async session() { const c = await sb(); return (await c.auth.getSession()).data.session; },
+      onAuth(cb) { sb().then(c => c.auth.onAuthStateChange((_e, s) => cb(s))); },
+      async signIn(email, password) { const c = await sb(); ok(await c.auth.signInWithPassword({ email, password })); },
+      async signUp(email, password, displayName) {
+        const c = await sb();
+        const data = ok(await c.auth.signUp({ email, password, options: {
+          data: { display_name: displayName },
+          emailRedirectTo: location.origin + location.pathname } }));
+        return { needsConfirm: !data.session };
+      },
+      async signInDiscord() {
+        const c = await sb();
+        ok(await c.auth.signInWithOAuth({ provider: "discord", options: { redirectTo: location.origin + location.pathname } }));
+      },
+      async resetPassword(email) {
+        const c = await sb();
+        ok(await c.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }));
+      },
+      async updatePassword(pw) { const c = await sb(); ok(await c.auth.updateUser({ password: pw })); },
+      async signOut() { const c = await sb(); await c.auth.signOut(); },
+      async access() {
+        const c = await sb();
+        const a = ok(await c.rpc("my_access"));
+        if (a) await c.from("profiles").update({ last_seen_at: new Date().toISOString() }).eq("id", a.id);
+        return a;
+      },
+      async updateMyName(name) {
+        const c = await sb(); const s = await this.session();
+        ok(await c.from("profiles").update({ display_name: name }).eq("id", s.user.id));
+      },
+      /* ---- applications ---- */
+      async submitApplication(app) {
+        const c = await sb();
+        ok(await c.from("applications").insert(app));
+      },
+      async listApplications() {
+        const c = await sb();
+        return ok(await c.from("applications").select("*").order("created_at", { ascending: false }));
+      },
+      async updateApplication(id, patch) { const c = await sb(); ok(await c.from("applications").update(patch).eq("id", id)); },
+      async deleteApplication(id) { const c = await sb(); ok(await c.from("applications").delete().eq("id", id)); },
+      /* ---- accounts & ranks ---- */
+      async listUsers() {
+        const c = await sb();
+        return ok(await c.from("profiles").select("*").order("created_at"));
+      },
+      async updateUser(id, patch) { const c = await sb(); ok(await c.from("profiles").update(patch).eq("id", id)); },
+      async listRoles() { const c = await sb(); return ok(await c.from("roles").select("*").order("rank", { ascending: false })); },
+      async createRole(r) { const c = await sb(); ok(await c.from("roles").insert(r)); },
+      async updateRole(id, patch) { const c = await sb(); ok(await c.from("roles").update(patch).eq("id", id)); },
+      async deleteRole(id) { const c = await sb(); ok(await c.from("roles").delete().eq("id", id)); },
+      /* ---- private settings ---- */
+      async getPrivate(key) {
+        const c = await sb();
+        const r = ok(await c.from("private_settings").select("value").eq("key", key).maybeSingle());
+        return r ? r.value : null;
+      },
+      async setPrivate(key, value) { const c = await sb(); ok(await c.from("private_settings").upsert({ key, value })); },
+    };
+  }
+
+  /* =================== DEMO (this browser only) =================== */
+  function demoStore() {
+    const K = "spdemo:";
+    const get = (k, d) => { try { const v = localStorage.getItem(K + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
+    const set = (k, v) => { try { localStorage.setItem(K + k, JSON.stringify(v)); } catch (e) {} };
+    const uid = () => Math.random().toString(36).slice(2, 10);
+    const wait = (ms = 120) => new Promise(r => setTimeout(r, ms));
+    let mem = {};  // fallback when storage is blocked
+    const sget = (k, d) => { const v = get(k, undefined); return v === undefined ? (k in mem ? mem[k] : d) : v; };
+    const sset = (k, v) => { mem[k] = v; set(k, v); };
+
+    function seed() {
+      if (sget("seeded")) return;
+      const roles = SP.DEFAULT_ROLES.map(r => Object.assign({ id: uid() }, clone(r)));
+      const superR = roles.find(r => r.is_super), off = roles.find(r => r.name === "Officer"),
+            rl = roles.find(r => r.name === "Raid Leader"), mem0 = roles.find(r => r.is_default);
+      const now = Date.now();
+      sset("roles", roles);
+      sset("users", [
+        { id: "demo-super", email: "admin@demo.gg", password: "demo", display_name: "Guild Master", provider: "email", role_id: superR.id, active: true, created_at: new Date(now - 864e5 * 30).toISOString() },
+        { id: uid(), email: "officer@demo.gg", password: "demo", display_name: "Raidleaderbob", provider: "discord", role_id: rl.id, active: true, created_at: new Date(now - 864e5 * 12).toISOString() },
+        { id: uid(), email: "healer@demo.gg", password: "demo", display_name: "Holyheals", provider: "email", role_id: off.id, active: true, created_at: new Date(now - 864e5 * 6).toISOString() },
+        { id: uid(), email: "newbie@demo.gg", password: "demo", display_name: "Pullsalot", provider: "email", role_id: mem0.id, active: true, created_at: new Date(now - 864e5).toISOString() },
+      ]);
+      sset("apps", [
+        { id: 2, created_at: new Date(now - 36e5 * 3).toISOString(), name: "Frostyfingers", cls: "Mage", level: 58, discord: "frosty#0420", about: "Arcane mage, BRD farm veteran, can raid Tue/Thu.", status: "new", notes: null },
+        { id: 1, created_at: new Date(now - 864e5 * 2).toISOString(), name: "Shieldwallsy", cls: "Warrior", level: 60, discord: "shieldy", about: "Prot warrior, Ony attuned. Looking for a chill raid team.", status: "contacted", notes: "Talked on Discord, trial Tuesday" },
+      ]);
+      sset("content", {});
+      sset("private", { discord_webhook: "" });
+      sset("seeded", true);
+    }
+    seed();
+    let listeners = [];
+    const me = () => { const id = sget("session"); return id ? sget("users", []).find(u => u.id === id) : null; };
+    const sessionObj = () => { const u = me(); return u ? { user: { id: u.id, email: u.email } } : null; };
+    const roleOf = u => sget("roles", []).find(r => r.id === u.role_id) || null;
+    const can = p => { const u = me(); if (!u || !u.active) return false; const r = roleOf(u); return !!r && (r.is_super || r.permissions.includes(p)); };
+    const isSuper = () => { const u = me(); const r = u && roleOf(u); return !!(r && r.is_super && u.active); };
+    const deny = msg => { throw new Error(msg || "You don't have permission to do that."); };
+    const fire = () => listeners.forEach(cb => cb(sessionObj()));
+
+    return {
+      mode: "demo",
+      async loadContent() { await wait(40); return mergeAll(sget("content", {})); },
+      async contentMeta() { return Object.entries(sget("contentMeta", {})).map(([key, m]) => Object.assign({ key }, m)); },
+      async saveContent(key, value) {
+        await wait(); if (!can(SP.permForKey(key))) deny();
+        const c = sget("content", {}); c[key] = value; sset("content", c);
+        const m = sget("contentMeta", {}); m[key] = { updated_at: new Date().toISOString(), updated_by: me().id }; sset("contentMeta", m);
+      },
+      async session() { return sessionObj(); },
+      onAuth(cb) { listeners.push(cb); },
+      async signIn(email, password) {
+        await wait(300);
+        const u = sget("users", []).find(x => x.email.toLowerCase() === String(email).toLowerCase().trim());
+        if (!u || u.password !== password) deny("Invalid login credentials");
+        if (!u.active) deny("This account has been disabled");
+        sset("session", u.id); fire();
+      },
+      async signUp(email, password, displayName) {
+        await wait(300);
+        const users = sget("users", []);
+        if (users.some(x => x.email.toLowerCase() === email.toLowerCase())) deny("An account with that email already exists");
+        const def = sget("roles", []).find(r => r.is_default);
+        const u = { id: uid(), email, password, display_name: displayName || email.split("@")[0], provider: "email", role_id: def && def.id, active: true, created_at: new Date().toISOString() };
+        users.push(u); sset("users", users); sset("session", u.id); fire();
+        return { needsConfirm: false };
+      },
+      async signInDiscord() { deny("Discord login works once the site is connected to Supabase."); },
+      async resetPassword() { await wait(); },
+      async updatePassword(pw) { const users = sget("users", []); const u = users.find(x => x.id === sget("session")); u.password = pw; sset("users", users); },
+      async signOut() { sset("session", null); fire(); },
+      async access() {
+        const u = me(); if (!u) return null; const r = roleOf(u);
+        return { id: u.id, email: u.email, display_name: u.display_name, active: u.active, role: r ? r.name : null, role_id: u.role_id,
+                 is_super: !!(r && r.is_super), permissions: r ? (r.is_super ? ALL_PERMS : r.permissions) : [] };
+      },
+      async updateMyName(name) { const users = sget("users", []); users.find(x => x.id === sget("session")).display_name = name; sset("users", users); },
+      async submitApplication(app) {
+        await wait(300);
+        const apps = sget("apps", []); const id = apps.reduce((m, a) => Math.max(m, a.id), 0) + 1;
+        apps.unshift(Object.assign({ id, created_at: new Date().toISOString(), status: "new", notes: null }, app)); sset("apps", apps);
+      },
+      async listApplications() { if (!can("applications.view")) deny(); return clone(sget("apps", [])); },
+      async updateApplication(id, patch) { if (!can("applications.view")) deny(); const a = sget("apps", []); Object.assign(a.find(x => x.id === id), patch); sset("apps", a); },
+      async deleteApplication(id) { if (!can("applications.view")) deny(); sset("apps", sget("apps", []).filter(x => x.id !== id)); },
+      async listUsers() {
+        if (!can("users.manage")) return [Object.assign({}, me(), { password: undefined })];
+        return sget("users", []).map(u => Object.assign({}, u, { password: undefined }));
+      },
+      async updateUser(id, patch) {
+        await wait();
+        const users = sget("users", []); const u = users.find(x => x.id === id);
+        const roles = sget("roles", []);
+        if (("role_id" in patch && patch.role_id !== u.role_id) || ("active" in patch && patch.active !== u.active)) {
+          if (!can("users.manage")) deny("You do not have permission to change ranks or account status");
+          const oldS = (roles.find(r => r.id === u.role_id) || {}).is_super, newS = (roles.find(r => r.id === (patch.role_id || u.role_id)) || {}).is_super;
+          if ((oldS || newS) && !isSuper()) deny("Only a Super Admin can grant or change Super Admin accounts");
+          const willActive = "active" in patch ? patch.active : u.active;
+          if (oldS && (!newS || !willActive) && !users.some(x => x.id !== u.id && x.active && (roles.find(r => r.id === x.role_id) || {}).is_super))
+            deny("There must always be at least one active Super Admin");
+        }
+        Object.assign(u, patch); sset("users", users);
+      },
+      async listRoles() { return clone(sget("roles", [])).sort((a, b) => b.rank - a.rank); },
+      async createRole(r) {
+        if (!can("roles.manage")) deny();
+        const roles = sget("roles", []);
+        if (roles.some(x => x.name.toLowerCase() === r.name.toLowerCase())) deny("A rank with that name already exists");
+        if (r.is_default) roles.forEach(x => (x.is_default = false));
+        roles.push(Object.assign({ id: uid(), is_super: false, is_default: false, permissions: [] }, r)); sset("roles", roles);
+      },
+      async updateRole(id, patch) {
+        if (!can("roles.manage")) deny();
+        const roles = sget("roles", []); const r = roles.find(x => x.id === id);
+        if (r.is_super && !isSuper()) deny("Only a Super Admin can change the Super Admin rank");
+        if (patch.name && roles.some(x => x.id !== id && x.name.toLowerCase() === patch.name.toLowerCase())) deny("A rank with that name already exists");
+        if (patch.is_default) roles.forEach(x => (x.is_default = false));
+        Object.assign(r, patch); sset("roles", roles);
+      },
+      async deleteRole(id) {
+        if (!can("roles.manage")) deny();
+        const roles = sget("roles", []); const r = roles.find(x => x.id === id);
+        if (r.is_super) deny("The Super Admin rank cannot be deleted");
+        if (r.is_default) deny("The default rank for new accounts cannot be deleted");
+        sset("roles", roles.filter(x => x.id !== id));
+        const users = sget("users", []); users.forEach(u => { if (u.role_id === id) u.role_id = null; }); sset("users", users);
+      },
+      async getPrivate(key) { if (!can("settings.manage")) deny(); return (sget("private", {}))[key] || null; },
+      async setPrivate(key, value) { if (!can("settings.manage")) deny(); const p = sget("private", {}); p[key] = value; sset("private", p); },
+      resetDemo() { Object.keys(localStorage).filter(k => k.startsWith(K)).forEach(k => localStorage.removeItem(k)); mem = {}; seed(); },
+    };
+  }
+
+  g.SPStore = LIVE ? supabaseStore() : demoStore();
+})(window);

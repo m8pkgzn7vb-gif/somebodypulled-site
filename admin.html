@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Officer Console · Somebody Pulled</title>
+<link rel="icon" href="crest_icon.png">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body class="admin">
+
+<!-- ================= SIGN IN ================= -->
+<div id="authView" class="auth-wrap hide">
+  <div class="auth-card">
+    <img class="crest" src="crest_512.png" alt="">
+    <h1 class="gold-text" id="authTitle">Officer Console</h1>
+    <p class="sub" id="authSub">Sign in to edit the guild website</p>
+    <div id="authMsg"></div>
+
+    <form id="loginForm">
+      <label class="field"><span>Email</span><input name="email" type="email" autocomplete="username" required></label>
+      <label class="field"><span>Password</span><input name="password" type="password" autocomplete="current-password" required></label>
+      <button class="btn primary block" type="submit">Sign In</button>
+    </form>
+
+    <form id="signupForm" class="hide">
+      <label class="field"><span>Display name</span><input name="name" maxlength="40" required placeholder="Your character name"></label>
+      <label class="field"><span>Email</span><input name="email" type="email" autocomplete="username" required></label>
+      <label class="field"><span>Password</span><input name="password" type="password" minlength="8" autocomplete="new-password" required><small>At least 8 characters</small></label>
+      <button class="btn primary block" type="submit">Create Account</button>
+      <p class="form-note" id="signupNote" style="margin-top:10px"></p>
+    </form>
+
+    <form id="forgotForm" class="hide">
+      <label class="field"><span>Email</span><input name="email" type="email" required></label>
+      <button class="btn primary block" type="submit">Send Reset Link</button>
+    </form>
+
+    <form id="resetForm" class="hide">
+      <label class="field"><span>New password</span><input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
+      <label class="field"><span>Repeat new password</span><input name="password2" type="password" minlength="8" autocomplete="new-password" required></label>
+      <button class="btn primary block" type="submit">Set Password</button>
+    </form>
+
+    <div id="discordWrap" class="hide">
+      <div class="or">OR</div>
+      <button class="btn discord block" id="discordLogin" type="button">Sign in with Discord</button>
+    </div>
+
+    <div class="auth-links">
+      <a data-mode="login" class="hide">← Back to sign in</a>
+      <a data-mode="signup" id="signupLink">Create an account</a>
+      <a data-mode="forgot">Forgot password?</a>
+    </div>
+    <div class="demo-box hide" id="demoBox">
+      <b>Demo mode</b> — no database is connected, so everything saves in this browser only.<br>
+      Sign in as Super Admin: <code>admin@demo.gg</code> / <code>demo</code><br>
+      Other demo accounts: <code>officer@demo.gg</code>, <code>healer@demo.gg</code>, <code>newbie@demo.gg</code> (password <code>demo</code>)
+    </div>
+    <p style="text-align:center;margin:16px 0 0"><a href="./" style="font-size:15px">← Back to the website</a></p>
+  </div>
+</div>
+
+<!-- ================= CONSOLE ================= -->
+<div id="appView" class="hide">
+  <div class="demo-strip hide" id="demoStrip">Demo mode · changes save in this browser only · <a href="#" id="resetDemo" style="color:#f0c86a">reset demo</a></div>
+  <div class="shell">
+    <aside class="side">
+      <a class="brand" href="./" target="_blank"><img src="crest_icon.png" alt=""><span class="gold-text">Somebody Pulled</span></a>
+      <nav id="sideNav"></nav>
+      <div class="me" id="meBox"></div>
+    </aside>
+    <div class="content">
+      <div class="mobile-nav"><select class="inp" id="mobileNav"></select></div>
+      <div class="topline">
+        <h1 class="gold-text" id="pageTitle"></h1>
+        <span class="save-state" id="saveState"></span>
+        <button class="btn sm ghost hide" id="discardBtn">Discard</button>
+        <button class="btn sm primary hide" id="saveBtn">Save changes</button>
+        <a class="btn sm" href="./" target="_blank" rel="noopener">View site ↗</a>
+        <button class="btn sm ghost" id="signOut">Sign out</button>
+      </div>
+      <div class="page" id="page"></div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="js/config.js"></script>
+<script src="js/schema.js"></script>
+<script src="js/store.js"></script>
+<script>
+(function () {
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const clone = o => JSON.parse(JSON.stringify(o));
+const S = window.SPStore;
+const RECOVERY = /type=recovery/.test(location.hash);
+
+let ACC = null;        // my access: {role, permissions, is_super, ...}
+let C = null;          // all site content
+let route = "dashboard";
+let W = null;          // working copy for the section being edited
+let dirty = false;
+const can = p => !!ACC && ACC.active !== false && (ACC.is_super || (ACC.permissions || []).includes(p));
+
+function toast(msg, ms = 2600) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), ms); }
+function msg(el, type, text) { el.innerHTML = text ? `<div class="msg ${type}">${esc(text)}</div>` : ""; }
+const fmtDate = d => d ? new Date(d).toLocaleString([], { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : "—";
+
+/* ======================= AUTH ======================= */
+let authMode = "login";
+function setAuthMode(m) {
+  authMode = m;
+  ["login", "signup", "forgot", "reset"].forEach(x => $("#" + x + "Form").classList.toggle("hide", x !== m));
+  $('[data-mode="login"]').classList.toggle("hide", m === "login");
+  $("#signupLink").classList.toggle("hide", m === "signup" || !(C && C.auth.allowSignup));
+  $('[data-mode="forgot"]').classList.toggle("hide", m === "forgot" || m === "reset");
+  $("#discordWrap").classList.toggle("hide", !(C && C.auth.discordLogin) || m === "forgot" || m === "reset");
+  $("#authTitle").textContent = { login: "Officer Console", signup: "Create Account", forgot: "Reset Password", reset: "Set New Password" }[m];
+  $("#authSub").textContent = { login: "Sign in to edit the guild website", signup: "Join the officer console", forgot: "We'll email you a reset link", reset: "Choose a new password" }[m];
+  msg($("#authMsg"));
+}
+$$(".auth-links a").forEach(a => a.addEventListener("click", () => setAuthMode(a.dataset.mode)));
+function showAuth(mode) { $("#appView").classList.add("hide"); $("#authView").classList.remove("hide"); setAuthMode(mode || "login"); }
+
+async function busy(form, fn) {
+  const b = form.querySelector("button[type=submit]"); b.disabled = true;
+  try { await fn(); } catch (e) { msg($("#authMsg"), "err", e.message || String(e)); }
+  b.disabled = false;
+}
+$("#loginForm").addEventListener("submit", e => { e.preventDefault(); const f = new FormData(e.target);
+  busy(e.target, async () => { await S.signIn(f.get("email").trim(), f.get("password")); await enter(); }); });
+$("#signupForm").addEventListener("submit", e => { e.preventDefault(); const f = new FormData(e.target);
+  busy(e.target, async () => {
+    const r = await S.signUp(f.get("email").trim(), f.get("password"), f.get("name").trim());
+    if (r.needsConfirm) { setAuthMode("login"); msg($("#authMsg"), "ok", "Account created! Check your email to confirm it, then sign in."); }
+    else await enter();
+  }); });
+$("#forgotForm").addEventListener("submit", e => { e.preventDefault(); const f = new FormData(e.target);
+  busy(e.target, async () => { await S.resetPassword(f.get("email").trim()); msg($("#authMsg"), "ok", "If that email has an account, a reset link is on its way."); }); });
+$("#resetForm").addEventListener("submit", e => { e.preventDefault(); const f = new FormData(e.target);
+  busy(e.target, async () => {
+    if (f.get("password") !== f.get("password2")) throw new Error("The passwords don't match");
+    await S.updatePassword(f.get("password")); history.replaceState(null, "", location.pathname); toast("Password updated"); await enter();
+  }); });
+$("#discordLogin").addEventListener("click", async () => { try { await S.signInDiscord(); } catch (e) { msg($("#authMsg"), "err", e.message); } });
+$("#signOut").addEventListener("click", async () => { if (dirty && !confirmLeave()) return; await S.signOut(); ACC = null; showAuth(); });
+$("#resetDemo").addEventListener("click", async e => { e.preventDefault(); S.resetDemo(); location.reload(); });
+
+async function enter() {
+  ACC = await S.access();
+  if (!ACC) { showAuth(); return; }
+  if (ACC.active === false) { await S.signOut(); showAuth(); msg($("#authMsg"), "err", "This account has been disabled. Contact the Super Admin."); return; }
+  $("#authView").classList.add("hide"); $("#appView").classList.remove("hide");
+  buildNav();
+  go((location.hash.match(/^#\/([\w-]+)/) || [])[1] || "dashboard", true);
+}
+
+/* ======================= NAV ======================= */
+function navItems() {
+  const items = [{ id: "dashboard", label: "Dashboard", icon: "⌂", grp: null }];
+  SP.SECTIONS.forEach(s => can(s.perm) && items.push({ id: "edit-" + s.id, label: s.label, icon: s.icon, grp: "Edit Website" }));
+  if (can("stream.manage")) items.push({ id: "stream", label: "Twitch Stream", icon: "▶", grp: "Edit Website" });
+  if (can("applications.view")) items.push({ id: "applications", label: "Applications", icon: "✉", grp: "Guild" });
+  if (can("users.manage")) items.push({ id: "accounts", label: "Accounts", icon: "☻", grp: "Administration" });
+  if (can("roles.manage")) items.push({ id: "ranks", label: "Ranks & Permissions", icon: "♛", grp: "Administration" });
+  if (can("settings.manage")) items.push({ id: "settings", label: "Settings", icon: "⚙", grp: "Administration" });
+  items.push({ id: "me", label: "My Account", icon: "✎", grp: "You" });
+  return items;
+}
+let newApps = 0;
+function buildNav() {
+  let html = "", last;
+  navItems().forEach(it => {
+    if (it.grp !== last && it.grp) html += `<div class="grp">${esc(it.grp)}</div>`;
+    last = it.grp;
+    html += `<a class="nav" data-r="${it.id}"><i>${it.icon}</i>${esc(it.label)}${it.id === "applications" && newApps ? `<span class="dot" title="${newApps} new"></span>` : ""}</a>`;
+  });
+  $("#sideNav").innerHTML = html;
+  $$("#sideNav a.nav").forEach(a => a.addEventListener("click", () => go(a.dataset.r)));
+  $("#mobileNav").innerHTML = navItems().map(it => `<option value="${it.id}">${esc((it.grp ? it.grp + " · " : "") + it.label)}</option>`).join("");
+  $("#mobileNav").onchange = e => go(e.target.value);
+  $("#meBox").innerHTML = `<b>${esc(ACC.display_name || ACC.email)}</b><span class="rank-pill ${ACC.is_super ? "super" : ""}">${esc(ACC.role || "No rank")}</span>`;
+  $("#demoStrip").classList.toggle("hide", S.mode !== "demo");
+  $$("#sideNav a.nav").forEach(a => a.classList.toggle("on", a.dataset.r === route));
+}
+function confirmLeave() { toast("You have unsaved changes — save or discard them first."); flashSave(); return false; }
+function flashSave() { const s = $("#saveState"); s.animate([{ transform: "scale(1)" }, { transform: "scale(1.15)" }, { transform: "scale(1)" }], { duration: 400 }); }
+function setDirty(v) {
+  dirty = v;
+  $("#saveState").textContent = v ? "● Unsaved changes" : "";
+  $("#saveState").classList.toggle("dirty", v);
+  $("#saveBtn").classList.toggle("hide", !v); $("#discardBtn").classList.toggle("hide", !v);
+}
+window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+function go(r, force) {
+  if (!force && dirty) return confirmLeave();
+  const allowed = navItems().map(i => i.id);
+  if (!allowed.includes(r)) r = "dashboard";
+  route = r; setDirty(false); W = null;
+  history.replaceState(null, "", "#/" + r);
+  $$("#sideNav a.nav").forEach(a => a.classList.toggle("on", a.dataset.r === r));
+  $("#mobileNav").value = r;
+  const it = navItems().find(i => i.id === r);
+  $("#pageTitle").textContent = it ? it.label : "";
+  $("#page").innerHTML = `<p class="muted">Loading…</p>`;
+  window.scrollTo(0, 0);
+  const pages = { dashboard: pgDashboard, stream: pgStream, applications: pgApps, accounts: pgAccounts, ranks: pgRanks, settings: pgSettings, me: pgMe };
+  (r.startsWith("edit-") ? () => pgSection(r.slice(5)) : pages[r])().catch(e => {
+    $("#page").innerHTML = `<div class="msg err">${esc(e.message || e)}</div>`;
+  });
+}
+$("#saveBtn").addEventListener("click", () => saveHandler && saveHandler());
+$("#discardBtn").addEventListener("click", () => { setDirty(false); go(route, true); toast("Changes discarded"); });
+let saveHandler = null;
+
+/* ======================= FORM BUILDER ======================= */
+const getAt = (o, path) => path.split(".").reduce((a, k) => (a == null ? a : a[k]), o);
+function setAt(o, path, v) { const ks = path.split("."); const last = ks.pop(); const t = ks.reduce((a, k) => a[k], o); t[last] = v; }
+
+function fieldHTML(f, val, path) {
+  const w = f.w ? ` w${f.w}` : "";
+  const ph = f.placeholder ? ` placeholder="${esc(f.placeholder)}"` : "";
+  if (f.type === "bool")
+    return `<div class="field${w}"><span>${esc(f.label)}</span><label class="switch"><input type="checkbox" data-p="${path}" ${val ? "checked" : ""}><em>${val ? "On" : "Off"}</em></label></div>`;
+  if (f.type === "textarea")
+    return `<label class="field${w}"><span>${esc(f.label)}</span><textarea data-p="${path}" rows="${f.rows || 3}"${ph}>${esc(val)}</textarea>${f.help ? `<small>${esc(f.help)}</small>` : ""}</label>`;
+  if (f.type === "select")
+    return `<label class="field${w}"><span>${esc(f.label)}</span><select data-p="${path}">${f.options.map(([v, l]) => `<option value="${esc(v)}" ${String(val) === String(v) ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>`;
+  if (f.type === "list") {
+    const items = val || [];
+    return `<div class="field"><span>${esc(f.label)}</span>
+      <div class="list" data-list="${path}">${items.map((it, i) => `
+        <div class="li"><div class="li-num">${esc(f.itemLabel)} ${i + 1}</div>
+          <div class="li-tools">
+            <button type="button" title="Move up" data-act="up" data-l="${path}" data-i="${i}" ${i === 0 ? "disabled" : ""}>▲</button>
+            <button type="button" title="Move down" data-act="down" data-l="${path}" data-i="${i}" ${i === items.length - 1 ? "disabled" : ""}>▼</button>
+            <button type="button" title="Duplicate" data-act="dup" data-l="${path}" data-i="${i}">⧉</button>
+            <button type="button" class="del" title="Remove" data-act="del" data-l="${path}" data-i="${i}">✕</button>
+          </div>
+          <div class="fgrid">${f.fields.map(sf => fieldHTML(sf, it[sf.key], `${path}.${i}.${sf.key}`)).join("")}</div>
+        </div>`).join("")}</div>
+      <button type="button" class="btn sm" data-act="add" data-l="${path}">+ Add ${esc(f.itemLabel)}</button></div>`;
+  }
+  const type = { url: "url", number: "number", time: "time" }[f.type] || "text";
+  return `<label class="field${w}"><span>${esc(f.label)}</span><input type="${type}" data-p="${path}" value="${esc(val)}"${ph}>${f.help ? `<small>${esc(f.help)}</small>` : ""}</label>`;
+}
+function blankItem(f) { const o = {}; f.fields.forEach(sf => (o[sf.key] = sf.type === "bool" ? false : sf.type === "number" ? 0 : sf.type === "select" ? sf.options[0][0] : "")); return o; }
+function findListField(fields, path) {
+  // path like "news" or "nights"
+  return fields.find(f => f.key === path);
+}
+function bindForm(root, fields, onChange) {
+  root.addEventListener("input", e => {
+    const el = e.target; const p = el.dataset.p; if (!p) return;
+    let v = el.type === "checkbox" ? el.checked : el.type === "number" ? (el.value === "" ? 0 : +el.value) : el.value;
+    if (el.type === "checkbox") el.nextElementSibling.textContent = v ? "On" : "Off";
+    setAt(W, p, v); setDirty(true); onChange && onChange(p);
+  });
+  root.addEventListener("change", e => { if (e.target.tagName === "SELECT" && e.target.dataset.p) { setAt(W, e.target.dataset.p, e.target.value); setDirty(true); onChange && onChange(e.target.dataset.p); } });
+  root.addEventListener("click", e => {
+    const b = e.target.closest("button[data-act]"); if (!b) return;
+    const lp = b.dataset.l, arr = getAt(W, lp), i = +b.dataset.i, f = findListField(fields, lp);
+    if (b.dataset.act === "add") { f.addTop ? arr.unshift(blankItem(f)) : arr.push(blankItem(f)); }
+    if (b.dataset.act === "del") arr.splice(i, 1);
+    if (b.dataset.act === "dup") arr.splice(i + 1, 0, clone(arr[i]));
+    if (b.dataset.act === "up" && i > 0) [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]];
+    if (b.dataset.act === "down" && i < arr.length - 1) [arr[i + 1], arr[i]] = [arr[i], arr[i + 1]];
+    setDirty(true);
+    const y = window.scrollY; root._render(); window.scrollTo(0, y);
+  });
+}
+
+/* ======================= PAGES ======================= */
+async function freshContent() { C = await S.loadContent(); return C; }
+
+async function pgDashboard() {
+  await freshContent();
+  let apps = [], users = [], meta = [];
+  try { if (can("applications.view")) apps = await S.listApplications(); } catch (e) {}
+  try { if (can("users.manage")) users = await S.listUsers(); } catch (e) {}
+  try { meta = await S.contentMeta(); } catch (e) {}
+  newApps = apps.filter(a => a.status === "new").length; buildNav();
+  const perms = ACC.is_super ? ["Everything (Super Admin)"] : (ACC.permissions || []).map(p => (SP.PERMS.find(x => x.id === p) || { label: p }).label);
+  const quick = navItems().filter(i => i.id !== "dashboard" && i.id !== "me");
+  const secLabel = k => (SP.SECTIONS.find(s => s.id === k) || { label: k === "stream" ? "Twitch Stream" : k === "auth" ? "Sign-in settings" : k }).label;
+  $("#page").innerHTML = `
+    <div class="stat-grid">
+      <div class="stat"><div class="l">Signed in as</div><div class="n" style="font-size:20px">${esc(ACC.display_name || ACC.email)}</div><span class="rank-pill ${ACC.is_super ? "super" : ""}">${esc(ACC.role || "No rank")}</span></div>
+      ${can("applications.view") ? `<div class="stat"><div class="l">New applications</div><div class="n">${newApps}</div><a class="muted" data-go="applications" style="cursor:pointer">Open inbox →</a></div>` : ""}
+      ${can("users.manage") ? `<div class="stat"><div class="l">Accounts</div><div class="n">${users.length}</div><span class="muted">${users.filter(u => !u.active).length} disabled</span></div>` : ""}
+      <div class="stat"><div class="l">Backend</div><div class="n" style="font-size:18px">${S.mode === "demo" ? "Demo mode" : "Connected"}</div><span class="muted">${S.mode === "demo" ? "Saves in this browser only" : "Supabase database"}</span></div>
+    </div>
+    ${quick.length ? `<div class="panelbox"><h2>What you can edit</h2><p class="help">Pick a section — every box on the website is editable here.</p>
+      <div class="quick">${quick.map(i => `<a data-go="${i.id}"><span>${i.icon} ${esc(i.label)}</span></a>`).join("")}</div></div>`
+      : `<div class="panelbox"><h2>No access yet</h2><p class="help">Your account doesn't have a rank with permissions yet. Ask the Super Admin to assign you one.</p></div>`}
+    <div class="panelbox"><h2>Your permissions</h2><div class="perm-list">${perms.length ? perms.map(p => `<span>${esc(p)}</span>`).join("") : "<span>None</span>"}</div></div>
+    ${meta.length ? `<div class="panelbox"><h2>Recent edits</h2><table class="tbl"><thead><tr><th>Section</th><th>Last saved</th></tr></thead><tbody>
+      ${meta.sort((a, b) => (b.updated_at || "").localeCompare(a.updated_at || "")).slice(0, 8).map(m => `<tr><td>${esc(secLabel(m.key))}</td><td>${fmtDate(m.updated_at)}</td></tr>`).join("")}</tbody></table></div>` : ""}`;
+  $$("[data-go]", $("#page")).forEach(a => a.addEventListener("click", () => go(a.dataset.go)));
+}
+
+async function pgSection(id) {
+  const sec = SP.SECTIONS.find(s => s.id === id);
+  await freshContent();
+  W = clone(C[id]);
+  const page = $("#page");
+  page.innerHTML = `<div class="panelbox"><h2>${esc(sec.label)}</h2><p class="help">${esc(sec.help || "Edit any box below, then press Save changes. The website updates right away.")}</p>
+    <div class="fgrid" id="form"></div></div>
+    <div class="savebar"><button class="btn ghost" id="restoreDefaults">Restore defaults</button><button class="btn primary" id="save2">Save changes</button></div>`;
+  const form = $("#form");
+  form._render = () => { form.innerHTML = sec.fields.map(f => fieldHTML(f, W[f.key], f.key)).join(""); };
+  form._render(); bindForm(form, sec.fields);
+  saveHandler = async () => {
+    try { await S.saveContent(id, W); C[id] = clone(W); setDirty(false); toast(`${sec.label} saved — live on the website`); }
+    catch (e) { toast("Save failed: " + e.message, 5000); }
+  };
+  $("#save2").addEventListener("click", saveHandler);
+  $("#restoreDefaults").addEventListener("click", () => { W = clone(SP.DEFAULTS[id]); form._render(); setDirty(true); toast("Defaults loaded — press Save to apply"); });
+}
+
+async function pgStream() {
+  await freshContent();
+  W = clone(C.stream);
+  const B = (k, l, h) => ({ key: k, label: l, type: "bool", help: h, w: 2 });
+  const fields = [
+    { key: "enabled", label: "Show the stream on the Welcome page", type: "bool", w: 3 },
+    { key: "channelUrl", label: "Twitch channel — paste the URL", type: "url", placeholder: "https://www.twitch.tv/yourchannel", w: 6 },
+    { key: "streamerName", label: "Streamer name shown above the player", type: "text", w: 3 },
+    { key: "title", label: "Stream title / tagline", type: "text", w: 3 },
+    { key: "heading", label: "Section heading", type: "text", w: 3 },
+    { key: "subtitle", label: "Section subtitle", type: "text", w: 3 },
+    B("showChat", "Show Twitch chat"), B("chatDark", "Dark chat theme"), B("showFollow", "“Follow on Twitch” button"),
+    B("autoplay", "Autoplay"), B("startMuted", "Start muted (needed for autoplay)"),
+    { key: "featuredVideo", label: "Featured VOD instead of live (optional)", type: "url", placeholder: "https://www.twitch.tv/videos/123456789", w: 3 },
+    { key: "youtubeUrl", label: "YouTube channel link (optional)", type: "url", placeholder: "https://youtube.com/@…", w: 3 },
+    { key: "extraDomains", label: "Website addresses allowed to show the player", type: "text", w: 6,
+      help: "Twitch only plays on the addresses listed here (the current address is always added). Separate with commas." },
+  ];
+  $("#page").innerHTML = `
+    <div class="panelbox"><h2>Twitch Stream</h2><p class="help">Paste your channel URL and save — the player, chat and Follow button are set up automatically.</p>
+      <div class="fgrid" id="form"></div><div id="chCheck" class="ch-check"></div></div>
+    <div class="panelbox"><h2>What gets embedded</h2><p class="help">Generated from the settings above. You don't need to copy this anywhere — it's for reference.</p>
+      <div class="code" id="embedCode"></div></div>
+    <div class="panelbox"><h2>Good to know</h2><p class="help" style="margin:0">
+      • When the channel is offline, Twitch's player shows your offline banner and recent videos automatically.<br>
+      • The player won't load in previews or on addresses not listed above — that's a Twitch rule, not a bug.<br>
+      • Leave the channel empty to show the screenshot preview instead.</p></div>
+    <div class="savebar"><button class="btn primary" id="save2">Save changes</button></div>`;
+  const form = $("#form");
+  form._render = () => { form.innerHTML = fields.map(f => fieldHTML(f, W[f.key], f.key)).join(""); };
+  const refresh = () => {
+    const ch = SP.parseTwitchChannel(W.channelUrl), vid = SP.parseVideoId(W.featuredVideo);
+    const el = $("#chCheck");
+    if (!W.channelUrl) { el.className = "ch-check"; el.textContent = "No channel connected — the site shows the preview screenshot."; }
+    else if (ch) { el.className = "ch-check good"; el.textContent = `✓ Channel detected: ${ch}${vid ? ` · featuring video ${vid}` : ""}`; }
+    else { el.className = "ch-check bad"; el.textContent = "✕ That doesn't look like a Twitch channel URL (expected twitch.tv/name)."; }
+    const parents = [...new Set(["<this site>", ...String(W.extraDomains || "").split(/[\s,]+/)].filter(Boolean))].map(p => "parent=" + p).join("&");
+    $("#embedCode").textContent = ch ? `Player: https://player.twitch.tv/?${vid ? "video=v" + vid : "channel=" + ch}&${parents}&autoplay=${!!W.autoplay}&muted=${!!W.startMuted}\n` +
+      (W.showChat ? `Chat:   https://www.twitch.tv/embed/${ch}/chat?${parents}${W.chatDark ? "&darkpopout" : ""}\n` : "Chat:   hidden\n") +
+      `Link:   https://www.twitch.tv/${ch}` : "Nothing embedded yet.";
+  };
+  form._render(); bindForm(form, fields, refresh); refresh();
+  saveHandler = async () => {
+    if (W.channelUrl && !SP.parseTwitchChannel(W.channelUrl)) return toast("Fix the Twitch channel URL first", 4000);
+    try { await S.saveContent("stream", W); C.stream = clone(W); setDirty(false); toast("Stream settings saved — live on the website"); }
+    catch (e) { toast("Save failed: " + e.message, 5000); }
+  };
+  $("#save2").addEventListener("click", saveHandler);
+}
+
+async function pgApps() {
+  const apps = await S.listApplications();
+  newApps = apps.filter(a => a.status === "new").length; buildNav();
+  let filter = "all";
+  const page = $("#page");
+  const draw = () => {
+    const list = apps.filter(a => filter === "all" || a.status === filter);
+    const counts = s => apps.filter(a => s === "all" || a.status === s).length;
+    page.innerHTML = `<div class="tabs-mini">${["all", "new", "contacted", "accepted", "declined"].map(s => `<button data-f="${s}" class="${filter === s ? "on" : ""}">${s} (${counts(s)})</button>`).join("")}</div>
+      ${list.length ? list.map(a => `
+      <div class="app" data-id="${a.id}">
+        <div class="app-top"><h3>${esc(a.name)}</h3><span class="app-meta">${esc(a.cls || "—")} · Level ${esc(a.level || "—")} · Discord: ${esc(a.discord || "—")}</span>
+          <span class="st ${esc(a.status)}" style="margin-left:auto">${esc(a.status)}</span></div>
+        <div class="app-meta">${fmtDate(a.created_at)}</div>
+        <p>${esc(a.about || "No message.")}</p>
+        <div class="fgrid">
+          <label class="field w2"><span>Status</span><select data-st>${["new", "contacted", "accepted", "declined"].map(s => `<option ${a.status === s ? "selected" : ""}>${s}</option>`).join("")}</select></label>
+          <label class="field" style="grid-column:span 4"><span>Officer notes</span><input class="inp" data-notes value="${esc(a.notes || "")}" placeholder="Visible to officers only"></label>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn sm" data-savenotes>Save notes</button><button class="btn sm danger" data-del>Delete</button></div>
+      </div>`).join("") : `<p class="empty-note">No applications here.</p>`}`;
+    $$(".tabs-mini button", page).forEach(b => b.addEventListener("click", () => { filter = b.dataset.f; draw(); }));
+    $$(".app", page).forEach(card => {
+      const id = +card.dataset.id, a = apps.find(x => x.id === id);
+      $("[data-st]", card).addEventListener("change", async e => {
+        try { await S.updateApplication(id, { status: e.target.value }); a.status = e.target.value; newApps = apps.filter(x => x.status === "new").length; buildNav(); draw(); toast("Status updated"); }
+        catch (err) { toast(err.message, 4000); } });
+      $("[data-savenotes]", card).addEventListener("click", async () => {
+        const v = $("[data-notes]", card).value;
+        try { await S.updateApplication(id, { notes: v || null }); a.notes = v; toast("Notes saved"); } catch (err) { toast(err.message, 4000); } });
+      const del = $("[data-del]", card);
+      del.addEventListener("click", async () => {
+        if (!del.dataset.armed) { del.dataset.armed = 1; del.textContent = "Click again to delete"; setTimeout(() => { delete del.dataset.armed; del.textContent = "Delete"; }, 3000); return; }
+        try { await S.deleteApplication(id); apps.splice(apps.indexOf(a), 1); draw(); toast("Application deleted"); } catch (err) { toast(err.message, 4000); } });
+    });
+  };
+  draw();
+}
+
+async function pgAccounts() {
+  const [users, roles] = await Promise.all([S.listUsers(), S.listRoles()]);
+  const page = $("#page");
+  const signup = location.origin + location.pathname.replace(/[^/]*$/, "") + "admin.html";
+  const draw = () => {
+    page.innerHTML = `
+      <div class="panelbox"><h2>Adding people</h2><p class="help" style="margin:0">Send officers the sign-up page: <b>${esc(signup)}</b> → “Create an account”.
+        New accounts start as <b>${esc((roles.find(r => r.is_default) || {}).name || "the default rank")}</b>; give them a rank here.
+        ${C && C.auth && !C.auth.allowSignup ? "<br><b>Note:</b> sign-ups are currently turned off in Settings." : ""}</p></div>
+      <div class="panelbox"><h2>Accounts (${users.length})</h2>
+      <table class="tbl"><thead><tr><th>Account</th><th>Login</th><th>Rank</th><th>Active</th><th>Joined</th><th>Last seen</th></tr></thead><tbody>
+      ${users.map(u => {
+        const r = roles.find(x => x.id === u.role_id); const lockSuper = r && r.is_super && !ACC.is_super;
+        return `<tr data-id="${esc(u.id)}">
+          <td class="who-cell"><b>${esc(u.display_name || "—")}</b>${u.id === ACC.id ? '<span class="you">YOU</span>' : ""}<small>${esc(u.email || "")}</small></td>
+          <td><span class="prov ${esc(u.provider === "discord" ? "discord" : "email")}">${u.provider === "discord" ? "Discord" : "Email + password"}</span></td>
+          <td><select class="inp" data-role ${lockSuper ? "disabled" : ""}>
+            <option value="">— No rank —</option>
+            ${roles.map(x => `<option value="${esc(x.id)}" ${x.id === u.role_id ? "selected" : ""} ${x.is_super && !ACC.is_super ? "disabled" : ""}>${esc(x.name)}</option>`).join("")}</select></td>
+          <td><label class="switch"><input type="checkbox" data-active ${u.active ? "checked" : ""} ${lockSuper ? "disabled" : ""}></label></td>
+          <td>${fmtDate(u.created_at).split(",").slice(0, 2).join(",")}</td>
+          <td>${u.last_seen_at ? fmtDate(u.last_seen_at) : "—"}</td></tr>`; }).join("")}
+      </tbody></table></div>`;
+    $$("tr[data-id]", page).forEach(tr => {
+      const u = users.find(x => x.id === tr.dataset.id);
+      $("[data-role]", tr).addEventListener("change", async e => {
+        const v = e.target.value || null;
+        try { await S.updateUser(u.id, { role_id: v }); u.role_id = v; toast(`${u.display_name || u.email}: rank updated`);
+          if (u.id === ACC.id) { ACC = await S.access(); buildNav(); } }
+        catch (err) { toast(err.message, 5000); e.target.value = u.role_id || ""; } });
+      $("[data-active]", tr).addEventListener("change", async e => {
+        try { await S.updateUser(u.id, { active: e.target.checked }); u.active = e.target.checked; toast(`${u.display_name || u.email} ${u.active ? "enabled" : "disabled"}`); }
+        catch (err) { toast(err.message, 5000); e.target.checked = u.active; } });
+    });
+  };
+  draw();
+}
+
+async function pgRanks() {
+  let roles = await S.listRoles();
+  const page = $("#page");
+  const groups = [...new Set(SP.PERMS.map(p => p.group))];
+  const permBoxes = (r, locked) => groups.map(g => `<div class="perm-grp">${esc(g)}</div>` + SP.PERMS.filter(p => p.group === g).map(p =>
+    `<label class="chk"><input type="checkbox" data-perm="${p.id}" ${r.is_super || (r.permissions || []).includes(p.id) ? "checked" : ""} ${locked ? "disabled" : ""}>${esc(p.label)}</label>`).join("")).join("");
+  const draw = () => {
+    page.innerHTML = `
+      <div class="panelbox"><h2>Create a rank</h2><p class="help">Ranks are titles with a set of permissions. Higher numbers sort first.</p>
+        <div class="fgrid"><label class="field w3"><span>Rank title</span><input class="inp" id="newName" maxlength="40" placeholder="e.g. Class Lead"></label>
+        <label class="field w1"><span>Order</span><input class="inp" id="newRank" type="number" value="35"></label>
+        <div class="field w2"><span>&nbsp;</span><button class="btn primary" id="createRole">+ Create rank</button></div></div></div>
+      ${roles.map(r => {
+        const locked = r.is_super;
+        return `<div class="role-card ${r.is_super ? "super" : ""}" data-id="${esc(r.id)}">
+          <div class="role-head">
+            <input class="inp" data-name value="${esc(r.name)}" maxlength="40" ${r.is_super && !ACC.is_super ? "disabled" : ""}>
+            <input class="inp rankno" data-rank type="number" value="${esc(r.rank)}" title="Sort order" ${r.is_super && !ACC.is_super ? "disabled" : ""}>
+            ${r.is_super ? '<span class="rank-pill super">All permissions · can\'t be removed</span>' : ""}
+            ${r.is_default ? '<span class="count-pill">Default for new accounts</span>' : (r.is_super ? "" : '<button class="btn sm ghost" data-default>Make default for new accounts</button>')}
+            <span style="flex:1"></span>
+            <button class="btn sm" data-save>Save rank</button>
+            ${r.is_super || r.is_default ? "" : '<button class="btn sm danger" data-del>Delete</button>'}
+          </div>
+          <div class="role-body">${permBoxes(r, locked)}</div></div>`; }).join("")}`;
+    $("#createRole").addEventListener("click", async () => {
+      const name = $("#newName").value.trim(); if (!name) return toast("Give the rank a title");
+      try { await S.createRole({ name, rank: +$("#newRank").value || 10, permissions: [] }); roles = await S.listRoles(); draw(); toast(`Rank “${name}” created — tick its permissions and save`); }
+      catch (e) { toast(e.message, 5000); } });
+    $$(".role-card", page).forEach(card => {
+      const r = roles.find(x => x.id === card.dataset.id);
+      const save = $("[data-save]", card);
+      save.addEventListener("click", async () => {
+        const patch = { name: $("[data-name]", card).value.trim(), rank: +$("[data-rank]", card).value || 0 };
+        if (!r.is_super) patch.permissions = $$("[data-perm]", card).filter(c => c.checked).map(c => c.dataset.perm);
+        if (!patch.name) return toast("Rank title can't be empty");
+        try { await S.updateRole(r.id, patch); Object.assign(r, patch); toast(`Rank “${patch.name}” saved`); ACC = await S.access(); buildNav(); }
+        catch (e) { toast(e.message, 5000); } });
+      const def = $("[data-default]", card);
+      def && def.addEventListener("click", async () => {
+        try { await S.updateRole(r.id, { is_default: true }); roles = await S.listRoles(); draw(); toast(`New accounts now start as “${r.name}”`); } catch (e) { toast(e.message, 5000); } });
+      const del = $("[data-del]", card);
+      del && del.addEventListener("click", async () => {
+        if (!del.dataset.armed) { del.dataset.armed = 1; del.textContent = "Click again — accounts with this rank lose it"; setTimeout(() => { delete del.dataset.armed; del.textContent = "Delete"; }, 3500); return; }
+        try { await S.deleteRole(r.id); roles = await S.listRoles(); draw(); toast("Rank deleted"); } catch (e) { toast(e.message, 5000); } });
+    });
+  };
+  draw();
+}
+
+async function pgSettings() {
+  await freshContent();
+  W = clone(C.auth);
+  let hook = "";
+  try { hook = (await S.getPrivate("discord_webhook")) || ""; } catch (e) {}
+  const fields = [
+    { key: "allowSignup", label: "Allow new account sign-ups", type: "bool", w: 3 },
+    { key: "discordLogin", label: "Show “Sign in with Discord”", type: "bool", w: 3 },
+    { key: "signupNote", label: "Note shown on the sign-up form", type: "text" },
+  ];
+  $("#page").innerHTML = `
+    <div class="panelbox"><h2>Sign-in options</h2><p class="help">Controls how officers log in. Discord sign-in also needs the Discord provider switched on in Supabase (Authentication → Providers).</p>
+      <div class="fgrid" id="form"></div>
+      <div class="savebar" style="position:static;padding:0"><button class="btn primary" id="save2">Save sign-in options</button></div></div>
+    <div class="panelbox"><h2>Applications → Discord</h2><p class="help">Paste a Discord webhook URL and every new application is posted to that channel. In Discord: channel settings → Integrations → Webhooks → New Webhook → Copy URL. Kept private — only people with Settings access can see it.</p>
+      <label class="field"><span>Discord webhook URL</span><input class="inp" id="hook" type="url" value="${esc(hook)}" placeholder="https://discord.com/api/webhooks/…"></label>
+      <div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn" id="saveHook">Save webhook</button></div></div>
+    <div class="panelbox"><h2>Backend</h2><p class="help" style="margin:0">${S.mode === "demo"
+      ? "Demo mode — not connected to a database. Add your Supabase URL and anon key to <b>js/config.js</b> to go live."
+      : "Connected to Supabase. Accounts, ranks, content and applications are stored in your Supabase project."}</p></div>`;
+  const form = $("#form");
+  form._render = () => { form.innerHTML = fields.map(f => fieldHTML(f, W[f.key], f.key)).join(""); };
+  form._render(); bindForm(form, fields);
+  saveHandler = async () => { try { await S.saveContent("auth", W); C.auth = clone(W); setDirty(false); toast("Sign-in options saved"); } catch (e) { toast("Save failed: " + e.message, 5000); } };
+  $("#save2").addEventListener("click", saveHandler);
+  $("#saveHook").addEventListener("click", async () => {
+    const v = $("#hook").value.trim();
+    if (v && !/^https:\/\/(discord|discordapp)\.com\/api\/webhooks\//.test(v)) return toast("That isn't a Discord webhook URL", 4000);
+    try { await S.setPrivate("discord_webhook", v || null); toast(v ? "Webhook saved — new applications will post to Discord" : "Webhook removed"); } catch (e) { toast(e.message, 5000); } });
+}
+
+async function pgMe() {
+  $("#page").innerHTML = `
+    <div class="panelbox"><h2>Profile</h2>
+      <div class="fgrid"><label class="field w3"><span>Display name</span><input class="inp" id="myName" maxlength="40" value="${esc(ACC.display_name || "")}"></label>
+      <label class="field w3"><span>Email</span><input class="inp" value="${esc(ACC.email || "")}" disabled></label></div>
+      <p class="help">Rank: <span class="rank-pill ${ACC.is_super ? "super" : ""}">${esc(ACC.role || "No rank")}</span></p>
+      <div style="display:flex;justify-content:flex-end"><button class="btn" id="saveName">Save name</button></div></div>
+    <div class="panelbox"><h2>Change password</h2>
+      <div class="fgrid"><label class="field w3"><span>New password</span><input class="inp" id="pw1" type="password" minlength="8" autocomplete="new-password"></label>
+      <label class="field w3"><span>Repeat</span><input class="inp" id="pw2" type="password" minlength="8" autocomplete="new-password"></label></div>
+      <div style="display:flex;justify-content:flex-end"><button class="btn" id="savePw">Update password</button></div></div>`;
+  $("#saveName").addEventListener("click", async () => {
+    const n = $("#myName").value.trim(); if (!n) return toast("Name can't be empty");
+    try { await S.updateMyName(n); ACC.display_name = n; buildNav(); toast("Name saved"); } catch (e) { toast(e.message, 4000); } });
+  $("#savePw").addEventListener("click", async () => {
+    const a = $("#pw1").value, b = $("#pw2").value;
+    if (a.length < 8) return toast("Use at least 8 characters"); if (a !== b) return toast("Passwords don't match");
+    try { await S.updatePassword(a); $("#pw1").value = $("#pw2").value = ""; toast("Password updated"); } catch (e) { toast(e.message, 4000); } });
+}
+
+/* ======================= BOOT ======================= */
+(async function boot() {
+  try { C = await S.loadContent(); } catch (e) { C = { auth: SP.DEFAULTS.auth }; }
+  $("#signupNote").textContent = C.auth.signupNote || "";
+  $("#demoBox").classList.toggle("hide", S.mode !== "demo");
+  if (RECOVERY) { showAuth("reset"); return; }
+  const sess = await S.session().catch(() => null);
+  if (sess) await enter().catch(e => { showAuth(); msg($("#authMsg"), "err", e.message); });
+  else showAuth(location.hash === "#signup" ? "signup" : "login");
+  S.onAuth(s => { if (!s && ACC) { ACC = null; showAuth(); } });
+})();
+})();
+</script>
+</body>
+</html>

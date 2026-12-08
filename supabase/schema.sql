@@ -1,0 +1,308 @@
+-- =====================================================================
+--  Somebody Pulled — Supabase backend
+--  Run this whole file once in Supabase → SQL Editor → New query → Run.
+--  Safe to re-run: it drops and recreates policies/functions, keeps data.
+--
+--  BEFORE RUNNING: replace the e-mail on the line marked  >>> SUPER ADMIN
+--  The account that signs up with that e-mail becomes the Super Admin.
+-- =====================================================================
+
+create extension if not exists pgcrypto;
+create extension if not exists pg_net;   -- used to post applications to Discord
+
+-- ---------------------------------------------------------------------
+-- Tables
+-- ---------------------------------------------------------------------
+create table if not exists public.roles (
+  id          uuid primary key default gen_random_uuid(),
+  name        text not null unique check (char_length(name) between 1 and 40),
+  rank        int  not null default 10,
+  permissions text[] not null default '{}',
+  is_super    boolean not null default false,
+  is_default  boolean not null default false,
+  created_at  timestamptz not null default now()
+);
+
+create table if not exists public.profiles (
+  id            uuid primary key references auth.users(id) on delete cascade,
+  email         text,
+  display_name  text check (char_length(display_name) <= 40),
+  provider      text default 'email',
+  role_id       uuid references public.roles(id) on delete set null,
+  active        boolean not null default true,
+  created_at    timestamptz not null default now(),
+  last_seen_at  timestamptz
+);
+
+create table if not exists public.site_content (
+  key         text primary key,
+  value       jsonb not null,
+  updated_at  timestamptz not null default now(),
+  updated_by  uuid references auth.users(id) on delete set null
+);
+
+create table if not exists public.applications (
+  id          bigint generated always as identity primary key,
+  created_at  timestamptz not null default now(),
+  name        text not null check (char_length(name) between 1 and 40),
+  cls         text check (char_length(cls) <= 30),
+  level       int  check (level between 1 and 60),
+  discord     text check (char_length(discord) <= 60),
+  about       text check (char_length(about) <= 2000),
+  status      text not null default 'new' check (status in ('new','contacted','accepted','declined')),
+  notes       text check (char_length(notes) <= 2000)
+);
+
+-- Private settings: only readable by accounts with settings.manage
+create table if not exists public.private_settings (
+  key   text primary key,
+  value jsonb
+);
+
+-- ---------------------------------------------------------------------
+-- Seed ranks + super admin e-mail
+-- ---------------------------------------------------------------------
+do $seed$ begin
+  if not exists (select 1 from public.roles) then
+  insert into public.roles (name, rank, permissions, is_super, is_default) values
+    ('Super Admin', 100, array['content.general','content.welcome','content.raids','content.join','content.about','content.accomplishments','stream.manage','applications.view','users.manage','roles.manage','settings.manage'], true, false),
+    ('Officer', 50, array['content.general','content.welcome','content.raids','content.join','content.about','content.accomplishments','stream.manage','applications.view'], false, false),
+    ('Raid Leader', 40, array['content.raids','content.accomplishments','applications.view'], false, false),
+    ('Recruiter', 30, array['content.join','applications.view'], false, false),
+    ('Member (no access)', 10, '{}', false, true);
+  end if;
+end $seed$;
+
+insert into public.private_settings (key, value) values
+  ('super_admin_email', to_jsonb(lower('YOUR_EMAIL@example.com')))   -- >>> SUPER ADMIN
+on conflict (key) do update set value = excluded.value;
+
+-- ---------------------------------------------------------------------
+-- Permission helpers
+-- ---------------------------------------------------------------------
+create or replace function public.has_perm(p text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from profiles pr join roles r on r.id = pr.role_id
+    where pr.id = auth.uid() and pr.active and (r.is_super or p = any(r.permissions))
+  );
+$$;
+
+create or replace function public.is_super() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from profiles pr join roles r on r.id = pr.role_id
+    where pr.id = auth.uid() and pr.active and r.is_super
+  );
+$$;
+
+create or replace function public.content_perm(k text) returns text
+language sql immutable as $$
+  select case k when 'stream' then 'stream.manage' when 'auth' then 'settings.manage' else 'content.' || k end;
+$$;
+
+-- What the logged-in user is allowed to do (used by the admin page)
+create or replace function public.my_access() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'id', pr.id, 'email', pr.email, 'display_name', pr.display_name, 'active', pr.active,
+    'role', r.name, 'role_id', r.id, 'is_super', coalesce(r.is_super,false),
+    'permissions', case when r.is_super then
+        array['content.general','content.welcome','content.raids','content.join','content.about','content.accomplishments','stream.manage','applications.view','users.manage','roles.manage','settings.manage']
+      else coalesce(r.permissions,'{}') end)
+  from profiles pr left join roles r on r.id = pr.role_id
+  where pr.id = auth.uid();
+$$;
+
+-- ---------------------------------------------------------------------
+-- New account → profile (Super Admin e-mail gets the Super Admin rank)
+-- ---------------------------------------------------------------------
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  super_email text;
+  rid uuid;
+begin
+  select value #>> '{}' into super_email from private_settings where key = 'super_admin_email';
+  if super_email is not null and lower(new.email) = lower(super_email) then
+    select id into rid from roles where is_super order by rank desc limit 1;
+  else
+    select id into rid from roles where is_default order by rank limit 1;
+  end if;
+  insert into profiles (id, email, display_name, provider, role_id)
+  values (new.id, new.email,
+          left(coalesce(new.raw_user_meta_data->>'display_name', new.raw_user_meta_data->>'full_name',
+                        new.raw_user_meta_data->>'name', split_part(new.email,'@',1)), 40),
+          coalesce(new.raw_app_meta_data->>'provider','email'),
+          rid)
+  on conflict (id) do nothing;
+  return new;
+end $$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- ---------------------------------------------------------------------
+-- Guard rails on accounts
+-- ---------------------------------------------------------------------
+create or replace function public.guard_profile() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  old_super boolean; new_super boolean; others int;
+begin
+  -- these columns are never editable from the browser
+  new.id := old.id; new.email := old.email; new.provider := old.provider; new.created_at := old.created_at;
+
+  if new.role_id is distinct from old.role_id or new.active is distinct from old.active then
+    if not has_perm('users.manage') then
+      raise exception 'You do not have permission to change ranks or account status';
+    end if;
+    select coalesce(is_super,false) into old_super from roles where id = old.role_id;
+    select coalesce(is_super,false) into new_super from roles where id = new.role_id;
+    if (coalesce(old_super,false) or coalesce(new_super,false)) and not is_super() then
+      raise exception 'Only a Super Admin can grant or change Super Admin accounts';
+    end if;
+    if coalesce(old_super,false) and (not coalesce(new_super,false) or not new.active) then
+      select count(*) into others from profiles p join roles r on r.id = p.role_id
+        where r.is_super and p.active and p.id <> old.id;
+      if others = 0 then
+        raise exception 'There must always be at least one active Super Admin';
+      end if;
+    end if;
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists guard_profile on public.profiles;
+create trigger guard_profile before update on public.profiles
+  for each row execute function public.guard_profile();
+
+create or replace function public.guard_role() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'DELETE' then
+    if old.is_super then raise exception 'The Super Admin rank cannot be deleted'; end if;
+    if old.is_default then raise exception 'The default rank for new accounts cannot be deleted'; end if;
+    return old;
+  end if;
+  if (new.is_super or (tg_op = 'UPDATE' and old.is_super)) and not is_super() then
+    raise exception 'Only a Super Admin can change the Super Admin rank';
+  end if;
+  if tg_op = 'UPDATE' and old.is_super and not new.is_super then
+    raise exception 'The Super Admin rank must stay a Super Admin rank';
+  end if;
+  if tg_op = 'INSERT' and new.is_super then
+    raise exception 'Only one Super Admin rank is allowed';
+  end if;
+  if new.is_default and (tg_op = 'INSERT' or not old.is_default) then
+    update roles set is_default = false where is_default and id <> new.id;
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists guard_role on public.roles;
+create trigger guard_role before insert or update or delete on public.roles
+  for each row execute function public.guard_role();
+
+create or replace function public.stamp_content() returns trigger
+language plpgsql as $$
+begin
+  new.updated_at := now();
+  new.updated_by := auth.uid();
+  return new;
+end $$;
+
+drop trigger if exists stamp_content on public.site_content;
+create trigger stamp_content before insert or update on public.site_content
+  for each row execute function public.stamp_content();
+
+-- ---------------------------------------------------------------------
+-- Applications → Discord webhook (optional; set it in Admin → Settings)
+-- ---------------------------------------------------------------------
+create or replace function public.notify_discord() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare hook text;
+begin
+  select value #>> '{}' into hook from private_settings where key = 'discord_webhook';
+  if hook is not null and hook ~ '^https://(discord|discordapp)\.com/api/webhooks/' then
+    perform net.http_post(
+      url := hook,
+      headers := '{"Content-Type":"application/json"}'::jsonb,
+      body := jsonb_build_object(
+        'username', 'Somebody Pulled Recruitment',
+        'allowed_mentions', jsonb_build_object('parse', '[]'::jsonb),
+        'embeds', jsonb_build_array(jsonb_build_object(
+          'title', 'New application: ' || new.name,
+          'color', 14820890,
+          'fields', jsonb_build_array(
+            jsonb_build_object('name','Class','value', coalesce(nullif(new.cls,''),'—'),'inline',true),
+            jsonb_build_object('name','Level','value', coalesce(new.level::text,'—'),'inline',true),
+            jsonb_build_object('name','Discord','value', coalesce(nullif(new.discord,''),'—'),'inline',true),
+            jsonb_build_object('name','About','value', left(coalesce(nullif(new.about,''),'—'), 1000))
+          )
+        ))
+      )
+    );
+  end if;
+  return new;
+exception when others then
+  return new;  -- never block an application because Discord is down
+end $$;
+
+drop trigger if exists notify_discord on public.applications;
+create trigger notify_discord after insert on public.applications
+  for each row execute function public.notify_discord();
+
+-- ---------------------------------------------------------------------
+-- Row Level Security
+-- ---------------------------------------------------------------------
+alter table public.roles            enable row level security;
+alter table public.profiles         enable row level security;
+alter table public.site_content     enable row level security;
+alter table public.applications     enable row level security;
+alter table public.private_settings enable row level security;
+
+-- site content: everyone reads, editors write their sections
+drop policy if exists content_read   on public.site_content;
+drop policy if exists content_insert on public.site_content;
+drop policy if exists content_update on public.site_content;
+create policy content_read   on public.site_content for select using (true);
+create policy content_insert on public.site_content for insert to authenticated with check (has_perm(content_perm(key)));
+create policy content_update on public.site_content for update to authenticated
+  using (has_perm(content_perm(key))) with check (has_perm(content_perm(key)));
+
+-- ranks
+drop policy if exists roles_read   on public.roles;
+drop policy if exists roles_write  on public.roles;
+drop policy if exists roles_update on public.roles;
+drop policy if exists roles_delete on public.roles;
+create policy roles_read   on public.roles for select to authenticated using (true);
+create policy roles_write  on public.roles for insert to authenticated with check (has_perm('roles.manage'));
+create policy roles_update on public.roles for update to authenticated using (has_perm('roles.manage')) with check (has_perm('roles.manage'));
+create policy roles_delete on public.roles for delete to authenticated using (has_perm('roles.manage'));
+
+-- accounts
+drop policy if exists profiles_read   on public.profiles;
+drop policy if exists profiles_update on public.profiles;
+create policy profiles_read   on public.profiles for select to authenticated using (id = auth.uid() or has_perm('users.manage'));
+create policy profiles_update on public.profiles for update to authenticated
+  using (id = auth.uid() or has_perm('users.manage')) with check (id = auth.uid() or has_perm('users.manage'));
+
+-- applications: anyone can apply, officers read/manage
+drop policy if exists apps_insert on public.applications;
+drop policy if exists apps_read   on public.applications;
+drop policy if exists apps_update on public.applications;
+drop policy if exists apps_delete on public.applications;
+create policy apps_insert on public.applications for insert to anon, authenticated with check (status = 'new' and notes is null);
+create policy apps_read   on public.applications for select to authenticated using (has_perm('applications.view'));
+create policy apps_update on public.applications for update to authenticated using (has_perm('applications.view')) with check (has_perm('applications.view'));
+create policy apps_delete on public.applications for delete to authenticated using (has_perm('applications.view'));
+
+-- private settings
+drop policy if exists private_all on public.private_settings;
+create policy private_all on public.private_settings for all to authenticated
+  using (has_perm('settings.manage') and (key <> 'super_admin_email' or is_super()))
+  with check (has_perm('settings.manage') and (key <> 'super_admin_email' or is_super()));
+
+grant execute on function public.has_perm(text), public.is_super(), public.my_access() to authenticated;
