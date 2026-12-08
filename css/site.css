@@ -207,3 +207,4 @@ main,footer{transition:opacity .35s ease}
 .mode-badge{position:fixed;right:12px;bottom:12px;z-index:60;font:700 10px Cinzel,serif;letter-spacing:.14em;text-transform:uppercase;
   background:rgba(13,4,3,.9);border:1px solid var(--line);color:var(--muted);padding:6px 10px;border-radius:999px;text-decoration:none}
 @media (max-width:820px){.stream iframe.chat{border-left:0;border-top:1px solid var(--line);min-height:320px}}
+[hidden]{display:none !important}
