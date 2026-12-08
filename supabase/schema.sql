@@ -306,3 +306,16 @@ create policy private_all on public.private_settings for all to authenticated
   with check (has_perm('settings.manage') and (key <> 'super_admin_email' or is_super()));
 
 grant execute on function public.has_perm(text), public.is_super(), public.my_access() to authenticated;
+
+-- ---------------------------------------------------------------------
+-- API access (row-level security above still decides which rows)
+-- ---------------------------------------------------------------------
+grant usage on schema public to anon, authenticated;
+grant select                         on public.site_content     to anon, authenticated;
+grant insert, update                 on public.site_content     to authenticated;
+grant insert                         on public.applications     to anon, authenticated;
+grant select, update, delete         on public.applications     to authenticated;
+grant select, insert, update, delete on public.roles            to authenticated;
+grant select, update                 on public.profiles         to authenticated;
+grant select, insert, update, delete on public.private_settings to authenticated;
+grant usage, select on all sequences in schema public to anon, authenticated;
