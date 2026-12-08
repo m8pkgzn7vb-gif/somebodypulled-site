@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Somebody Pulled · WoW Forever Guild</title>
+<link rel="icon" href="crest_icon.png">
+<style>
+@font-face{font-family:Cinzel;font-weight:700;src:url(fonts/cinzel-latin-700-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Cinzel;font-weight:900;src:url(fonts/cinzel-latin-900-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Cormorant;font-weight:400;src:url(fonts/cormorant-garamond-latin-400-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Cormorant;font-weight:400;font-style:italic;src:url(fonts/cormorant-garamond-latin-400-italic.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Cormorant;font-weight:600;src:url(fonts/cormorant-garamond-latin-600-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Cormorant;font-weight:600;font-style:italic;src:url(fonts/cormorant-garamond-latin-600-italic.woff2) format("woff2");font-display:swap}
+
+:root{
+  --bg:#0d0403; --bg2:#170605; --panel:rgba(32,8,6,.78); --panel-solid:#1d0806;
+  --red:#b3120c; --red-hi:#e2261a; --blood:#5e0707;
+  --gold:#d9a957; --gold-hi:#f6dfa4; --gold-lo:#8f5a22; --bronze:#6e4115;
+  --text:#ecdcc0; --muted:#b39a7c; --line:rgba(217,169,87,.28);
+  --radius:6px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;overflow-x:hidden;background:var(--bg);color:var(--text);font:400 20px/1.55 Cormorant,Georgia,serif;
+  background-image:radial-gradient(ellipse 90% 60% at 50% 0%,#4a0606 0%,#1c0605 55%,var(--bg) 100%);background-attachment:fixed;min-height:100vh}
+a{color:var(--gold-hi)}
+h1,h2,h3,.cinzel{font-family:Cinzel,serif;font-weight:700;letter-spacing:.06em}
+.gold-text{background:linear-gradient(180deg,#fbe7b0 0%,#d9a957 40%,#8f5a22 56%,#d4a55a 78%,#6e4115 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* ---------- toolbar ---------- */
+.topbar{position:sticky;top:0;z-index:50;background:linear-gradient(180deg,rgba(20,5,4,.96),rgba(13,4,3,.92));
+  border-bottom:1px solid var(--line);box-shadow:0 6px 24px rgba(0,0,0,.6);backdrop-filter:blur(6px)}
+.topbar::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+.bar{max-width:1320px;margin:0 auto;display:flex;align-items:center;gap:18px;padding:8px 20px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;flex-shrink:0}
+.brand img{width:44px;height:44px;filter:drop-shadow(0 0 8px rgba(226,38,26,.6))}
+.brand span{font:900 17px Cinzel,serif;letter-spacing:.08em}
+nav.tabs{display:flex;gap:2px;margin-left:auto}
+nav.tabs button{all:unset;cursor:pointer;font:700 12.5px Cinzel,serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);
+  padding:12px 11px;position:relative;transition:color .2s;white-space:nowrap}
+nav.tabs button::after{content:"";position:absolute;left:11px;right:11px;bottom:4px;height:2px;background:var(--gold);transform:scaleX(0);transition:transform .25s}
+nav.tabs button:hover{color:var(--gold-hi)}
+nav.tabs button[aria-selected=true]{color:var(--gold-hi);text-shadow:0 0 12px rgba(226,38,26,.8)}
+nav.tabs button[aria-selected=true]::after{transform:scaleX(1)}
+nav.tabs button:focus-visible{outline:1px dashed var(--gold);outline-offset:-4px}
+.tools{display:flex;gap:8px;align-items:center}
+.btn{all:unset;cursor:pointer;font:700 12px Cinzel,serif;letter-spacing:.1em;text-transform:uppercase;padding:9px 14px;border-radius:var(--radius);
+  border:1px solid var(--gold-lo);color:var(--gold-hi);background:linear-gradient(180deg,#3a0b07,#1d0605);transition:.2s;white-space:nowrap}
+.btn:hover{border-color:var(--gold);box-shadow:0 0 14px rgba(226,38,26,.45)}
+.btn.primary{background:linear-gradient(180deg,var(--red-hi),var(--blood));border-color:var(--gold)}
+.btn.on{background:var(--gold);color:#1a0503}
+.menu-toggle{display:none}
+
+/* ---------- hero ---------- */
+.hero{position:relative;text-align:center;padding:30px 20px 10px;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:-40% -10% 0;background:repeating-conic-gradient(from 5deg at 50% 45%,rgba(255,42,26,.05) 0 6deg,transparent 6deg 20deg);pointer-events:none;
+  -webkit-mask:radial-gradient(circle at 50% 45%,#000 10%,transparent 60%);mask:radial-gradient(circle at 50% 45%,#000 10%,transparent 60%)}
+.crest-svg{width:min(460px,82vw);height:auto;display:block;margin:0 auto;filter:drop-shadow(0 20px 40px rgba(0,0,0,.6));animation:float 7s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-8px)}}
+.tagline{font:italic 600 24px Cormorant,serif;color:var(--muted);margin:-6px 0 6px}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:14px 0 6px}
+.chip{font:700 12px Cinzel,serif;letter-spacing:.12em;text-transform:uppercase;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:rgba(0,0,0,.35)}
+.chip b{color:var(--red-hi)}
+
+/* ---------- panels ---------- */
+main{max-width:1100px;margin:0 auto;padding:10px 20px 80px}
+section.panel{display:none;animation:fade .45s ease}
+section.panel.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}}
+.section-head{text-align:center;margin:34px 0 26px}
+.section-head h2{font-size:clamp(28px,4vw,42px);margin:0}
+.section-head p{margin:6px 0 0;color:var(--muted);font-style:italic}
+.divider{display:block;margin:10px auto 0;width:240px;height:14px}
+.grid{display:grid;gap:18px}
+.g3{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr));align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px;position:relative;
+  box-shadow:inset 0 1px 0 rgba(246,223,164,.08),0 10px 30px rgba(0,0,0,.35)}
+.card::before{content:"";position:absolute;inset:4px;border:1px solid rgba(217,169,87,.08);border-radius:3px;pointer-events:none}
+.card h3{margin:0 0 8px;font-size:18px;color:var(--gold-hi)}
+.card .kicker{font:700 11px Cinzel,serif;letter-spacing:.16em;text-transform:uppercase;color:var(--red-hi)}
+.card p{margin:6px 0}
+.muted{color:var(--muted)}
+.ph{border-bottom:1px dashed rgba(217,169,87,.5);color:var(--gold-hi)}
+.big{font:900 30px Cinzel,serif}
+
+/* countdown */
+.countdown{display:inline-flex;gap:14px;margin:18px auto 0;padding:14px 22px;border:1px solid var(--line);border-radius:var(--radius);background:rgba(0,0,0,.4)}
+.countdown .u{text-align:center;min-width:58px}
+.countdown .n{font:900 30px Cinzel,serif;color:var(--gold-hi);text-shadow:0 0 14px rgba(226,38,26,.7)}
+.countdown .l{font:700 10px Cinzel,serif;letter-spacing:.18em;color:var(--muted);text-transform:uppercase}
+.next-raid-label{font:700 12px Cinzel,serif;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-top:18px}
+
+/* news */
+.post{display:grid;grid-template-columns:90px 1fr;gap:16px;padding:16px 0;border-top:1px solid var(--line)}
+.post:first-of-type{border-top:0}
+.post .date{font:700 12px Cinzel,serif;letter-spacing:.1em;color:var(--red-hi);text-transform:uppercase;padding-top:4px}
+.post h3{margin:0 0 4px;font-size:17px}
+
+/* raid schedule */
+.night{display:flex;gap:16px;align-items:center}
+.night .day{font:900 15px Cinzel,serif;width:66px;height:66px;flex-shrink:0;display:grid;place-items:center;border-radius:50%;
+  background:radial-gradient(circle at 40% 35%,var(--red-hi),var(--blood));border:2px solid var(--gold);color:var(--gold-hi);box-shadow:0 0 18px rgba(226,38,26,.4)}
+.prog{margin:12px 0}
+.prog .row{display:flex;justify-content:space-between;font:700 13px Cinzel,serif;letter-spacing:.06em}
+.bar-track{height:12px;border-radius:6px;background:#120403;border:1px solid var(--line);overflow:hidden;margin-top:6px}
+.bar-fill{height:100%;background:linear-gradient(90deg,var(--blood),var(--red-hi),var(--gold));box-shadow:0 0 10px rgba(226,38,26,.6);width:0;transition:width 1.2s ease}
+ul.rules{margin:0;padding-left:0;list-style:none}
+ul.rules li{padding:7px 0 7px 28px;position:relative;border-top:1px solid rgba(217,169,87,.12)}
+ul.rules li:first-child{border-top:0}
+ul.rules li::before{content:"◆";position:absolute;left:4px;color:var(--red-hi);font-size:13px;top:11px}
+
+/* join */
+.steps{counter-reset:s}
+.step{counter-increment:s;padding-left:70px;position:relative}
+.step::before{content:counter(s);position:absolute;left:22px;top:20px;width:34px;height:34px;display:grid;place-items:center;font:900 16px Cinzel,serif;
+  border:1px solid var(--gold);border-radius:50%;color:var(--gold-hi);background:var(--blood)}
+table.recruit{width:100%;border-collapse:collapse;font-size:18px}
+table.recruit td{padding:8px 6px;border-top:1px solid rgba(217,169,87,.12)}
+table.recruit td:last-child{text-align:right}
+.status{font:700 11px Cinzel,serif;letter-spacing:.1em;padding:3px 9px;border-radius:999px;border:1px solid}
+.status.open{color:#9fe08f;border-color:#4d7a3e;background:rgba(77,122,62,.15)}
+.status.low{color:#f0c86a;border-color:#8f6a22;background:rgba(143,106,34,.15)}
+.status.closed{color:#c98b80;border-color:#6e2f26;background:rgba(110,47,38,.15)}
+form.apply{display:grid;gap:12px}
+form.apply label{font:700 11px Cinzel,serif;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);display:grid;gap:5px}
+form.apply input,form.apply select,form.apply textarea{font:400 18px Cormorant,serif;color:var(--text);background:#120403;border:1px solid var(--line);border-radius:4px;padding:9px 11px}
+form.apply input:focus,form.apply select:focus,form.apply textarea:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 2px rgba(217,169,87,.2)}
+.form-note{font-size:15px;color:var(--muted);font-style:italic}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,30px);opacity:0;transition:.35s;background:var(--panel-solid);border:1px solid var(--gold);
+  padding:12px 20px;border-radius:var(--radius);font:700 13px Cinzel,serif;letter-spacing:.08em;z-index:99;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* roster */
+.member{text-align:center}
+.avatar{width:84px;height:84px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;font:900 30px Cinzel,serif;color:var(--gold-hi);
+  border:2px solid var(--gold);background:radial-gradient(circle at 40% 35%,#7a0d0a,#220404);box-shadow:0 0 18px rgba(226,38,26,.35)}
+.member .role{font:700 11px Cinzel,serif;letter-spacing:.16em;text-transform:uppercase;color:var(--red-hi)}
+
+/* accomplishments */
+.filters{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:24px}
+.filters button{all:unset;cursor:pointer;font:700 12px Cinzel,serif;letter-spacing:.1em;text-transform:uppercase;padding:7px 14px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.filters button.on{color:#1a0503;background:var(--gold);border-color:var(--gold)}
+.timeline{position:relative;max-width:820px;margin:0 auto;padding-left:34px}
+.timeline::before{content:"";position:absolute;left:10px;top:6px;bottom:6px;width:2px;background:linear-gradient(var(--gold),var(--red),transparent)}
+.ach{position:relative;margin-bottom:18px}
+.ach::before{content:"";position:absolute;left:-30px;top:26px;width:14px;height:14px;transform:rotate(45deg);background:var(--red-hi);border:2px solid var(--gold);box-shadow:0 0 10px rgba(226,38,26,.8)}
+.ach.upcoming::before{background:#1a0503}
+.ach .meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.tag{font:700 10px Cinzel,serif;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);border:1px solid var(--line);padding:2px 8px;border-radius:3px}
+.ach[hidden]{display:none}
+
+
+/* stream embed (simulated) */
+.stream{display:grid;grid-template-columns:1fr 290px;gap:0;padding:0;overflow:hidden}
+.stream-head{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.live-dot{width:10px;height:10px;border-radius:50%;background:#eb0400;box-shadow:0 0 0 0 rgba(235,4,0,.7);animation:pulse 1.6s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 10px rgba(235,4,0,0)}100%{box-shadow:0 0 0 0 rgba(235,4,0,0)}}
+.stream-head .who{font:700 14px Cinzel,serif;letter-spacing:.06em;color:var(--gold-hi)}
+.stream-head .title{color:var(--muted);font-style:italic;font-size:17px;flex:1;min-width:200px}
+.twitch-pill{font:700 11px system-ui,sans-serif;letter-spacing:.04em;color:#fff;background:#9146ff;padding:4px 9px;border-radius:4px;text-decoration:none}
+.player{position:relative;background:#000;aspect-ratio:16/9;cursor:pointer;display:block}
+.player img{width:100%;height:100%;object-fit:cover;display:block}
+.player .badge{position:absolute;top:12px;left:12px;display:flex;gap:6px;font:700 12px system-ui,sans-serif}
+.player .badge span{padding:3px 7px;border-radius:4px;background:rgba(0,0,0,.65);color:#fff}
+.player .badge .lv{background:#eb0400;letter-spacing:.06em}
+.player .ctrl{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:16px;padding:22px 14px 10px;
+  background:linear-gradient(transparent,rgba(0,0,0,.8));color:#fff;opacity:0;transition:opacity .2s;font:600 13px system-ui,sans-serif}
+.player:hover .ctrl,.player:focus-visible .ctrl{opacity:1}
+.player .ctrl svg{width:20px;height:20px;fill:#fff}
+.player .ctrl .sp{flex:1}
+.player .play{position:absolute;inset:0;display:grid;place-items:center;opacity:0;transition:opacity .2s;background:rgba(0,0,0,.25)}
+.player:hover .play{opacity:1}
+.player .play div{width:74px;height:74px;border-radius:50%;background:rgba(145,70,255,.9);display:grid;place-items:center;box-shadow:0 0 30px rgba(145,70,255,.6)}
+.player .play svg{width:30px;height:30px;fill:#fff;margin-left:5px}
+.chat{display:flex;flex-direction:column;border-left:1px solid var(--line);background:rgba(10,3,2,.6);min-height:0}
+.chat-h{font:700 11px Cinzel,serif;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);padding:10px 14px;border-bottom:1px solid var(--line);text-align:center}
+.chat-log{flex:1;overflow:hidden;padding:8px 14px;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;font:400 13.5px/1.4 system-ui,sans-serif;min-height:0}
+.chat-log p{margin:0;animation:fade .4s ease}
+.chat-log b{font-weight:700}
+.chat-in{margin:10px;padding:8px 10px;border:1px solid var(--line);border-radius:4px;color:var(--muted);font:400 13px system-ui,sans-serif;background:#120403}
+.demo-note{font-size:15px;color:var(--muted);font-style:italic;text-align:center;margin:10px 0 0}
+@media (max-width:820px){.stream{grid-template-columns:1fr}.chat{border-left:0;border-top:1px solid var(--line);height:210px}}
+footer{text-align:center;padding:30px 20px 40px;color:var(--muted);font-size:16px;border-top:1px solid var(--line)}
+footer img{width:52px;opacity:.85}
+
+
+/* edit mode */
+body.editing [data-edit]{outline:1px dashed rgba(226,38,26,.7);outline-offset:3px;cursor:text}
+body.editing [data-edit]:focus{outline:2px solid var(--gold);background:rgba(217,169,87,.06)}
+.edit-banner{display:none;text-align:center;background:linear-gradient(90deg,var(--blood),#3a0b07,var(--blood));font:700 12px Cinzel,serif;letter-spacing:.12em;padding:7px;color:var(--gold-hi)}
+body.editing .edit-banner{display:block}
+.edit-banner button{all:unset;cursor:pointer;text-decoration:underline;margin-left:10px}
+
+@media (max-width:1400px){.brand span{display:none}}
+@media (max-width:1100px){
+  .menu-toggle{display:inline-block}
+  nav.tabs{position:absolute;top:100%;left:0;right:0;flex-direction:column;background:#140504;border-bottom:1px solid var(--line);display:none;padding:6px 0}
+  nav.tabs.open{display:flex}
+  nav.tabs button{padding:14px 24px}
+  nav.tabs button::after{left:24px;right:auto;width:40px}
+  .tools{margin-left:auto}
+  .brand span{display:none}
+  .tools .discord-btn{display:none}
+}
+@media (prefers-reduced-motion:reduce){.crest-svg{animation:none}section.panel{animation:none}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="bar">
+    <a class="brand" href="#welcome" data-go="welcome"><img src="crest_icon.png" alt=""><span class="gold-text">Somebody Pulled</span></a>
+    <nav class="tabs" role="tablist" aria-label="Guild sections">
+      <button role="tab" data-tab="welcome">Welcome to the Guild</button>
+      <button role="tab" data-tab="raids">Raid Information</button>
+      <button role="tab" data-tab="join">How to Join</button>
+      <button role="tab" data-tab="about">Who We Are</button>
+      <button role="tab" data-tab="accomplishments">Our Accomplishments</button>
+    </nav>
+    <div class="tools">
+      <button class="btn" id="editBtn" title="Edit placeholder text right on the page (saved in this browser only)">✎ Edit</button>
+      <a class="btn primary discord-btn" id="discordBtn" href="#" target="_blank" rel="noopener">Join Discord</a>
+      <button class="btn menu-toggle" id="menuBtn" aria-label="Open menu" aria-expanded="false">☰</button>
+    </div>
+  </div>
+  <div class="edit-banner">Edit mode — click any dashed text to change it. Saved in this browser only.<button id="resetEdits">Reset all edits</button></div>
+</header>
+
+<main>
+<!-- ============ WELCOME ============ -->
+<section class="panel" id="welcome" role="tabpanel">
+  <div class="hero">
+    <svg class="crest-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" role="img" aria-label="Somebody Pulled guild crest">
+<defs>
+
+<radialGradient id="bgG" cx="50%" cy="48%" r="70%">
+ <stop offset="0" stop-color="#8c0a0a"/><stop offset=".35" stop-color="#4a0606"/><stop offset=".75" stop-color="#1c0605"/><stop offset="1" stop-color="#0d0403"/>
+</radialGradient>
+<radialGradient id="vig" cx="50%" cy="50%" r="72%"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".75"/></radialGradient>
+<radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ff2b12" stop-opacity=".55"/><stop offset=".55" stop-color="#b10d07" stop-opacity=".18"/><stop offset="1" stop-color="#600" stop-opacity="0"/></radialGradient>
+<linearGradient id="rimG" x1="0" y1="0" x2="0" y2="1">
+ <stop offset="0" stop-color="#f6dfa4"/><stop offset=".18" stop-color="#c9963f"/><stop offset=".45" stop-color="#7a4a17"/><stop offset=".62" stop-color="#d7a95a"/><stop offset=".85" stop-color="#8a5620"/><stop offset="1" stop-color="#4b2a0b"/>
+</linearGradient>
+<linearGradient id="rimEdge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a1404"/><stop offset="1" stop-color="#120802"/></linearGradient>
+<radialGradient id="fieldG" cx="50%" cy="40%" r="65%">
+ <stop offset="0" stop-color="#9e0f0c"/><stop offset=".45" stop-color="#5e0707"/><stop offset="1" stop-color="#240303"/>
+</radialGradient>
+<linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="textG" gradientUnits="userSpaceOnUse" x1="0" y1="318" x2="0" y2="372">
+ <stop offset="0" stop-color="#fbe7b0"/><stop offset=".4" stop-color="#d9a957"/><stop offset=".55" stop-color="#8f5a22"/><stop offset=".78" stop-color="#d4a55a"/><stop offset="1" stop-color="#6e4115"/>
+</linearGradient>
+<linearGradient id="textG2" gradientUnits="userSpaceOnUse" x1="0" y1="398" x2="0" y2="462">
+ <stop offset="0" stop-color="#fbe7b0"/><stop offset=".4" stop-color="#d9a957"/><stop offset=".55" stop-color="#8f5a22"/><stop offset=".78" stop-color="#d4a55a"/><stop offset="1" stop-color="#6e4115"/>
+</linearGradient>
+<linearGradient id="leafG" x1="0" y1="0" x2="1" y2="1">
+ <stop offset="0" stop-color="#f3d58e"/><stop offset=".5" stop-color="#b98232"/><stop offset="1" stop-color="#6e4113"/>
+</linearGradient>
+<filter id="drop" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#000" flood-opacity=".7"/></filter>
+<filter id="tshadow" x="-10%" y="-30%" width="120%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="2" flood-color="#000" flood-opacity=".85"/></filter>
+</defs>
+
+<ellipse cx="400" cy="410" rx="330" ry="320" fill="url(#glow)"/>
+<g filter="url(#drop)">
+ <g><path d="M378 712 Q150 680 160 420" fill="none" stroke="url(#leafG)" stroke-width="7" stroke-linecap="round"/><g transform="translate(351.5 707.3) rotate(-205.9)"><path d="M0 0 Q 27.3141 -18.601 60.698 0 Q 27.3141 18.601 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M4.85584 0 L54.6282 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(351.5 707.3) rotate(-133.9)"><path d="M0 0 Q 24.58269 -16.7409 54.6282 0 Q 24.58269 16.7409 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M4.370256 0 L49.16538 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(314.2 697.0) rotate(-198.8)"><path d="M0 0 Q 26.41572 -17.9892 58.7016 0 Q 26.41572 17.9892 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M4.696128 0 L52.83144 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(314.2 697.0) rotate(-126.8)"><path d="M0 0 Q 23.774148 -16.19028 52.83144 0 Q 23.774148 16.19028 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M4.2265152 0 L47.548296 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(280.9 682.8) rotate(-190.7)"><path d="M0 0 Q 25.51734 -17.377399999999998 56.7052 0 Q 25.51734 17.377399999999998 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M4.536416 0 L51.03468 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(280.9 682.8) rotate(-118.7)"><path d="M0 0 Q 22.965606 -15.63966 51.03468 0 Q 22.965606 15.63966 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M4.0827744 0 L45.931212 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(251.7 664.8) rotate(-181.7)"><path d="M0 0 Q 24.618959999999998 -16.7656 54.7088 0 Q 24.618959999999998 16.7656 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M4.376704 0 L49.237919999999995 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(251.7 664.8) rotate(-109.7)"><path d="M0 0 Q 22.157064 -15.089039999999999 49.237919999999995 0 Q 22.157064 15.089039999999999 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M3.9390335999999997 0 L44.314128 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(226.4 642.8) rotate(-172.2)"><path d="M0 0 Q 23.72058 -16.1538 52.7124 0 Q 23.72058 16.1538 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M4.216992 0 L47.44116 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(226.4 642.8) rotate(-100.2)"><path d="M0 0 Q 21.348522000000003 -14.53842 47.44116 0 Q 21.348522000000003 14.53842 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M3.7952928000000004 0 L42.697044000000005 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(205.2 617.1) rotate(-162.7)"><path d="M0 0 Q 22.822200000000002 -15.542000000000002 50.716 0 Q 22.822200000000002 15.542000000000002 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M4.05728 0 L45.644400000000005 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(205.2 617.1) rotate(-90.7)"><path d="M0 0 Q 20.539980000000003 -13.987800000000002 45.644400000000005 0 Q 20.539980000000003 13.987800000000002 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M3.6515520000000006 0 L41.07996000000001 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(188.1 587.4) rotate(-153.6)"><path d="M0 0 Q 21.92382 -14.9302 48.7196 0 Q 21.92382 14.9302 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M3.897568 0 L43.84764 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(188.1 587.4) rotate(-81.6)"><path d="M0 0 Q 19.731438 -13.43718 43.84764 0 Q 19.731438 13.43718 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M3.5078112 0 L39.462876 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(174.9 553.9) rotate(-145.4)"><path d="M0 0 Q 21.025440000000003 -14.3184 46.723200000000006 0 Q 21.025440000000003 14.3184 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M3.7378560000000007 0 L42.05088000000001 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(174.9 553.9) rotate(-73.4)"><path d="M0 0 Q 18.922896000000005 -12.886560000000001 42.05088000000001 0 Q 18.922896000000005 12.886560000000001 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M3.3640704000000006 0 L37.84579200000001 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(165.8 516.6) rotate(-138.2)"><path d="M0 0 Q 20.127060000000004 -13.706600000000002 44.726800000000004 0 Q 20.127060000000004 13.706600000000002 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M3.5781440000000004 0 L40.25412000000001 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(165.8 516.6) rotate(-66.2)"><path d="M0 0 Q 18.114354000000002 -12.335940000000003 40.25412000000001 0 Q 18.114354000000002 12.335940000000003 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M3.220329600000001 0 L36.228708000000005 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(160.7 475.4) rotate(-132.1)"><path d="M0 0 Q 19.22868 -13.094800000000001 42.7304 0 Q 19.22868 13.094800000000001 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M3.418432 0 L38.45736 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(160.7 475.4) rotate(-60.1)"><path d="M0 0 Q 17.305812 -11.78532 38.45736 0 Q 17.305812 11.78532 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M3.0765888 0 L34.611624 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(159.7 430.3) rotate(-126.8)"><path d="M0 0 Q 18.3303 -12.483 40.734 0 Q 18.3303 12.483 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M3.2587200000000003 0 L36.6606 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(159.7 430.3) rotate(-54.8)"><path d="M0 0 Q 16.49727 -11.2347 36.6606 0 Q 16.49727 11.2347 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M2.9328480000000003 0 L32.99454 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(160.0 420.0) rotate(-87.8)"><path d="M0 0 Q 16.182000000000002 -11.16 35.96 0 Q 16.182000000000002 11.16 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M2.8768000000000002 0 L32.364000000000004 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g></g><g transform="translate(800 0) scale(-1 1)"><path d="M378 712 Q150 680 160 420" fill="none" stroke="url(#leafG)" stroke-width="7" stroke-linecap="round"/><g transform="translate(351.5 707.3) rotate(-205.9)"><path d="M0 0 Q 27.3141 -18.601 60.698 0 Q 27.3141 18.601 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M4.85584 0 L54.6282 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(351.5 707.3) rotate(-133.9)"><path d="M0 0 Q 24.58269 -16.7409 54.6282 0 Q 24.58269 16.7409 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M4.370256 0 L49.16538 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(314.2 697.0) rotate(-198.8)"><path d="M0 0 Q 26.41572 -17.9892 58.7016 0 Q 26.41572 17.9892 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M4.696128 0 L52.83144 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(314.2 697.0) rotate(-126.8)"><path d="M0 0 Q 23.774148 -16.19028 52.83144 0 Q 23.774148 16.19028 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M4.2265152 0 L47.548296 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(280.9 682.8) rotate(-190.7)"><path d="M0 0 Q 25.51734 -17.377399999999998 56.7052 0 Q 25.51734 17.377399999999998 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M4.536416 0 L51.03468 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(280.9 682.8) rotate(-118.7)"><path d="M0 0 Q 22.965606 -15.63966 51.03468 0 Q 22.965606 15.63966 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M4.0827744 0 L45.931212 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(251.7 664.8) rotate(-181.7)"><path d="M0 0 Q 24.618959999999998 -16.7656 54.7088 0 Q 24.618959999999998 16.7656 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M4.376704 0 L49.237919999999995 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(251.7 664.8) rotate(-109.7)"><path d="M0 0 Q 22.157064 -15.089039999999999 49.237919999999995 0 Q 22.157064 15.089039999999999 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M3.9390335999999997 0 L44.314128 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(226.4 642.8) rotate(-172.2)"><path d="M0 0 Q 23.72058 -16.1538 52.7124 0 Q 23.72058 16.1538 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M4.216992 0 L47.44116 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(226.4 642.8) rotate(-100.2)"><path d="M0 0 Q 21.348522000000003 -14.53842 47.44116 0 Q 21.348522000000003 14.53842 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M3.7952928000000004 0 L42.697044000000005 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(205.2 617.1) rotate(-162.7)"><path d="M0 0 Q 22.822200000000002 -15.542000000000002 50.716 0 Q 22.822200000000002 15.542000000000002 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M4.05728 0 L45.644400000000005 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(205.2 617.1) rotate(-90.7)"><path d="M0 0 Q 20.539980000000003 -13.987800000000002 45.644400000000005 0 Q 20.539980000000003 13.987800000000002 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M3.6515520000000006 0 L41.07996000000001 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(188.1 587.4) rotate(-153.6)"><path d="M0 0 Q 21.92382 -14.9302 48.7196 0 Q 21.92382 14.9302 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M3.897568 0 L43.84764 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(188.1 587.4) rotate(-81.6)"><path d="M0 0 Q 19.731438 -13.43718 43.84764 0 Q 19.731438 13.43718 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M3.5078112 0 L39.462876 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(174.9 553.9) rotate(-145.4)"><path d="M0 0 Q 21.025440000000003 -14.3184 46.723200000000006 0 Q 21.025440000000003 14.3184 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M3.7378560000000007 0 L42.05088000000001 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(174.9 553.9) rotate(-73.4)"><path d="M0 0 Q 18.922896000000005 -12.886560000000001 42.05088000000001 0 Q 18.922896000000005 12.886560000000001 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M3.3640704000000006 0 L37.84579200000001 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(165.8 516.6) rotate(-138.2)"><path d="M0 0 Q 20.127060000000004 -13.706600000000002 44.726800000000004 0 Q 20.127060000000004 13.706600000000002 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M3.5781440000000004 0 L40.25412000000001 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(165.8 516.6) rotate(-66.2)"><path d="M0 0 Q 18.114354000000002 -12.335940000000003 40.25412000000001 0 Q 18.114354000000002 12.335940000000003 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M3.220329600000001 0 L36.228708000000005 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(160.7 475.4) rotate(-132.1)"><path d="M0 0 Q 19.22868 -13.094800000000001 42.7304 0 Q 19.22868 13.094800000000001 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M3.418432 0 L38.45736 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(160.7 475.4) rotate(-60.1)"><path d="M0 0 Q 17.305812 -11.78532 38.45736 0 Q 17.305812 11.78532 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M3.0765888 0 L34.611624 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(159.7 430.3) rotate(-126.8)"><path d="M0 0 Q 18.3303 -12.483 40.734 0 Q 18.3303 12.483 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M3.2587200000000003 0 L36.6606 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(159.7 430.3) rotate(-54.8)"><path d="M0 0 Q 16.49727 -11.2347 36.6606 0 Q 16.49727 11.2347 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M2.9328480000000003 0 L32.99454 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g><g transform="translate(160.0 420.0) rotate(-87.8)"><path d="M0 0 Q 16.182000000000002 -11.16 35.96 0 Q 16.182000000000002 11.16 0 0 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.6"/><path d="M2.8768000000000002 0 L32.364000000000004 0" stroke="#6b3e0e" stroke-width="1.4" opacity=".7"/></g></g>
+ <path d="M372 700 Q400 690 428 700 L420 730 Q400 722 380 730 Z" fill="url(#leafG)" stroke="#3a1d05" stroke-width="1.5"/>
+ <path d="M205 175 Q400 120 595 175 L595 365 Q590 530 400 655 Q210 530 205 365 Z" fill="url(#rimEdge)" transform="translate(0 4)"/>
+ <path d="M205 175 Q400 120 595 175 L595 365 Q590 530 400 655 Q210 530 205 365 Z" fill="url(#rimG)" stroke="#2a1404" stroke-width="3"/>
+ <path d="M229 195 Q400 147 571 195 L571 365 Q566 515 400 626 Q234 515 229 365 Z" fill="#1a0503" stroke="#f0cf86" stroke-width="2" stroke-opacity=".55"/>
+ <path d="M241 205 Q400 160 559 205 L559 365 Q554 507 400 612 Q246 507 241 365 Z" fill="url(#fieldG)"/>
+ <path d="M241 205 Q400 160 559 205 L559 365 Q554 507 400 612 Q246 507 241 365 Z" fill="url(#sheen)"/>
+ <path d="M400 168 L400 612" stroke="#000" stroke-opacity=".18" stroke-width="2"/>
+</g>
+<g font-family="Cinzel, 'Cinzel Black', serif" font-weight="900" text-anchor="middle" filter="url(#tshadow)">
+ <text x="400" y="372" font-size="74" letter-spacing="2" fill="url(#textG)" stroke="#2a1003" stroke-width="2.5" paint-order="stroke">SOMEBODY</text>
+ <text x="400" y="462" font-size="88" letter-spacing="3" fill="url(#textG2)" stroke="#2a1003" stroke-width="2.5" paint-order="stroke">PULLED</text>
+</g>
+</svg>
+    <p class="tagline" data-edit="tagline">A Horde guild on WoW Forever — we pull first and ask questions later.</p>
+    <div class="chips">
+      <span class="chip"><b>◆</b> Horde</span>
+      <span class="chip" data-edit="chip-realm">Realm: [Server Name]</span>
+      <span class="chip" data-edit="chip-focus">Raiding · Dungeons · Community</span>
+    </div>
+    <div class="next-raid-label">Next raid begins in</div>
+    <div class="countdown" id="countdown" aria-live="polite">
+      <div class="u"><div class="n" id="cd-d">0</div><div class="l">Days</div></div>
+      <div class="u"><div class="n" id="cd-h">00</div><div class="l">Hours</div></div>
+      <div class="u"><div class="n" id="cd-m">00</div><div class="l">Min</div></div>
+      <div class="u"><div class="n" id="cd-s">00</div><div class="l">Sec</div></div>
+    </div>
+  </div>
+
+
+  <div class="section-head"><h2 class="gold-text" style="font-size:28px">Live from the Guild</h2><p data-edit="live-sub">Catch raids, dungeon runs and the occasional catastrophic pull</p></div>
+  <div class="card stream" id="stream">
+    <div class="stream-head">
+      <span class="live-dot" aria-hidden="true"></span>
+      <span class="who" data-edit="stream-who">[Streamer Name]</span>
+      <span class="title" data-edit="stream-title">Dungeon grind on the road to Onyxia · &lt;Somebody Pulled&gt;</span>
+      <a class="twitch-pill" id="twitchLink" href="#" target="_blank" rel="noopener">Watch on Twitch</a>
+    </div>
+    <a class="player" id="player" href="#" target="_blank" rel="noopener" aria-label="Open the stream on Twitch">
+      <img src="stream_preview.png" alt="Stream preview: a guild dungeon run in World of Warcraft">
+      <div class="badge"><span class="lv">LIVE</span><span id="viewers">● 42 viewers</span></div>
+      <div class="play"><div><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg></div></div>
+      <div class="ctrl">
+        <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg>
+        <svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0014 8v8a4.5 4.5 0 002.5-4z"/></svg>
+        <span class="sp"></span><span id="uptime">LIVE 1:24:07</span>
+        <svg viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 000-2l2-1.6-2-3.4-2.4 1a7 7 0 00-1.7-1L15 3.5h-4l-.4 2.5a7 7 0 00-1.7 1l-2.4-1-2 3.4L6.6 11a7.5 7.5 0 000 2l-2.1 1.6 2 3.4 2.4-1a7 7 0 001.7 1l.4 2.5h4l.4-2.5a7 7 0 001.7-1l2.4 1 2-3.4zM13 15.5A3.5 3.5 0 1113 8.5a3.5 3.5 0 010 7z"/></svg>
+        <svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 0h2v6h-6v-2h4z"/></svg>
+      </div>
+    </a>
+    <aside class="chat" aria-label="Stream chat (demo)">
+      <div class="chat-h">Stream Chat</div>
+      <div class="chat-log" id="chatLog"></div>
+      <div class="chat-in">Send a message</div>
+    </aside>
+  </div>
+  <p class="demo-note">Demo player: a screenshot stands in for the stream. Add your channel name in the settings block and it switches to the real Twitch player.</p>
+
+  <div class="section-head"><h2 class="gold-text">Welcome to the Guild</h2><svg class="divider" viewBox="0 0 240 14" aria-hidden="true"><path d="M0 7 H100 M140 7 H240" stroke="#d9a957" stroke-opacity=".6"/><path d="M120 1 L127 7 L120 13 L113 7 Z" fill="#e2261a" stroke="#d9a957"/><circle cx="104" cy="7" r="2" fill="#d9a957"/><circle cx="136" cy="7" r="2" fill="#d9a957"/></svg></div>
+  <div class="grid g3">
+    <div class="card"><div class="kicker">Who</div><h3 data-edit="w-who-h">A guild that shows up</h3><p data-edit="w-who">[Short intro: who the guild is, how long you've been around, the vibe in two sentences.]</p></div>
+    <div class="card"><div class="kicker">What</div><h3 data-edit="w-what-h">Raids, runs and reckless pulls</h3><p data-edit="w-what">[What the guild does week to week: raid nights, dungeon groups, leveling help, attunement runs.]</p></div>
+    <div class="card"><div class="kicker">Where</div><h3 data-edit="w-where-h">Find us on Discord</h3><p data-edit="w-where">[Where the community lives: Discord, the stream, in-game channel.]</p></div>
+  </div>
+
+  <div class="section-head"><h2 class="gold-text" style="font-size:28px">Latest from the Guild</h2></div>
+  <div class="card">
+    <div class="post"><div class="date" data-edit="n1-d">Dec 9</div><div><h3 class="cinzel" data-edit="n1-h">Onyxia's Lair opens</h3><p data-edit="n1">[Post about the guild's plan for Onyxia: attunement status, first raid night, who's coming.]</p></div></div>
+    <div class="post"><div class="date" data-edit="n2-d">[Date]</div><div><h3 class="cinzel" data-edit="n2-h">[News headline]</h3><p data-edit="n2">[Short guild update goes here.]</p></div></div>
+    <div class="post"><div class="date" data-edit="n3-d">[Date]</div><div><h3 class="cinzel" data-edit="n3-h">[News headline]</h3><p data-edit="n3">[Short guild update goes here.]</p></div></div>
+  </div>
+</section>
+
+<!-- ============ RAIDS ============ -->
+<section class="panel" id="raids" role="tabpanel">
+  <div class="section-head"><h2 class="gold-text">Raid Information</h2><p data-edit="r-sub">Server time · invites go out 15 minutes before pull</p><svg class="divider" viewBox="0 0 240 14" aria-hidden="true"><path d="M0 7 H100 M140 7 H240" stroke="#d9a957" stroke-opacity=".6"/><path d="M120 1 L127 7 L120 13 L113 7 Z" fill="#e2261a" stroke="#d9a957"/><circle cx="104" cy="7" r="2" fill="#d9a957"/><circle cx="136" cy="7" r="2" fill="#d9a957"/></svg></div>
+  <div class="grid g3" id="nights"></div>
+
+  <div class="grid g2" style="margin-top:18px">
+    <div class="card">
+      <div class="kicker">Progression</div><h3>Current Raid Progress</h3>
+      <div id="progress"></div>
+    </div>
+    <div class="card">
+      <div class="kicker">Expectations</div><h3>Before You Zone In</h3>
+      <ul class="rules">
+        <li data-edit="rule1">Attuned and on time — be in Discord voice at invite time.</li>
+        <li data-edit="rule2">Bring your own consumables: flasks/elixirs, food buffs, potions.</li>
+        <li data-edit="rule3">Repaired, enchanted and know the fights (or say you don't — we'll explain).</li>
+        <li data-edit="rule4">[Loot system: e.g. Loot Council / SR / DKP — to be decided]</li>
+        <li data-edit="rule5">Nobody pulls until the raid leader says so. Somebody always does anyway.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ JOIN ============ -->
+<section class="panel" id="join" role="tabpanel">
+  <div class="section-head"><h2 class="gold-text">How to Join</h2><p data-edit="j-sub">Three steps from stranger to guildie</p><svg class="divider" viewBox="0 0 240 14" aria-hidden="true"><path d="M0 7 H100 M140 7 H240" stroke="#d9a957" stroke-opacity=".6"/><path d="M120 1 L127 7 L120 13 L113 7 Z" fill="#e2261a" stroke="#d9a957"/><circle cx="104" cy="7" r="2" fill="#d9a957"/><circle cx="136" cy="7" r="2" fill="#d9a957"/></svg></div>
+  <div class="grid g3 steps">
+    <div class="card step"><h3>Join the Discord</h3><p data-edit="j1">[Discord invite link and which channel to post in.]</p></div>
+    <div class="card step"><h3>Send an Application</h3><p data-edit="j2">Fill out the short form below or message an officer in game.</p></div>
+    <div class="card step"><h3>Trial Run</h3><p data-edit="j3">[Run a dungeon or trial raid with us — what new members can expect.]</p></div>
+  </div>
+
+  <div class="grid g2" style="margin-top:18px">
+    <div class="card">
+      <div class="kicker">Recruitment</div><h3>Who We're Looking For</h3>
+      <table class="recruit" id="recruit"></table>
+      <p class="form-note">Click a status to cycle Open → Low → Closed.</p>
+    </div>
+    <div class="card">
+      <div class="kicker">Application</div><h3>Apply to Somebody Pulled</h3>
+      <form class="apply" id="applyForm">
+        <label>Character name<input name="name" required placeholder="e.g. Pulledbyme"></label>
+        <label>Class &amp; spec<select name="cls" id="clsSelect" required><option value="">Choose…</option></select></label>
+        <label>Level<input name="level" type="number" min="1" max="60" placeholder="60"></label>
+        <label>Discord handle<input name="discord" placeholder="name"></label>
+        <label>Tell us about yourself<textarea name="about" rows="3" placeholder="Raid experience, availability, favorite pull…"></textarea></label>
+        <button class="btn primary" type="submit" style="justify-self:start">Submit Application</button>
+        <p class="form-note">Demo form: not connected yet. Later we can send it to a Discord webhook or Google Form.</p>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ABOUT ============ -->
+<section class="panel" id="about" role="tabpanel">
+  <div class="section-head"><h2 class="gold-text">Who We Are</h2><p data-edit="a-sub">The people behind the pulls</p><svg class="divider" viewBox="0 0 240 14" aria-hidden="true"><path d="M0 7 H100 M140 7 H240" stroke="#d9a957" stroke-opacity=".6"/><path d="M120 1 L127 7 L120 13 L113 7 Z" fill="#e2261a" stroke="#d9a957"/><circle cx="104" cy="7" r="2" fill="#d9a957"/><circle cx="136" cy="7" r="2" fill="#d9a957"/></svg></div>
+  <div class="grid g2">
+    <div class="card"><div class="kicker">Our Story</div><h3 data-edit="a-story-h">How it started</h3><p data-edit="a-story">[The origin of Somebody Pulled — how the guild got its name, when it was founded, how many members today.]</p></div>
+    <div class="card"><div class="kicker">What We Value</div>
+      <ul class="rules">
+        <li data-edit="v1">Have fun first — wipes are content.</li>
+        <li data-edit="v2">Help each other level, gear and get attuned.</li>
+        <li data-edit="v3">Respect everyone's time on raid night.</li>
+        <li data-edit="v4">[Another guild value]</li>
+      </ul>
+    </div>
+  </div>
+  <div class="section-head"><h2 class="gold-text" style="font-size:28px">Officers</h2></div>
+  <div class="grid g3" id="roster"></div>
+  <div class="card" style="margin-top:18px;text-align:center">
+    <div class="kicker">Community</div><h3>Watch Us Pull Live</h3>
+    <p data-edit="stream">[Twitch / YouTube links: guild streams, raid VODs, clips of the worst pulls.]</p><button class="btn" onclick="show('welcome');setTimeout(()=>document.getElementById('stream').scrollIntoView({behavior:'smooth',block:'center'}),350)">▶ Watch the stream</button>
+  </div>
+</section>
+
+<!-- ============ ACCOMPLISHMENTS ============ -->
+<section class="panel" id="accomplishments" role="tabpanel">
+  <div class="section-head"><h2 class="gold-text">Our Accomplishments</h2><p data-edit="ac-sub">Kills, firsts and legendary blunders</p><svg class="divider" viewBox="0 0 240 14" aria-hidden="true"><path d="M0 7 H100 M140 7 H240" stroke="#d9a957" stroke-opacity=".6"/><path d="M120 1 L127 7 L120 13 L113 7 Z" fill="#e2261a" stroke="#d9a957"/><circle cx="104" cy="7" r="2" fill="#d9a957"/><circle cx="136" cy="7" r="2" fill="#d9a957"/></svg></div>
+  <div class="filters" id="filters"></div>
+  <div class="timeline" id="timeline"></div>
+</section>
+</main>
+
+<footer>
+  <img src="crest_icon.png" alt=""><br>
+  <span class="cinzel gold-text">&lt;Somebody Pulled&gt;</span> · Horde · World of Warcraft Forever<br>
+  <span style="font-size:14px">Fan site. World of Warcraft is a trademark of Blizzard Entertainment.</span>
+</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   EDIT THIS BLOCK to fill in the real guild details.
+   Times are in the timezone below (server time).
+   ========================================================= */
+const CONFIG = {
+  discordUrl: "#",                         // paste your Discord invite link
+  twitchChannel: "",                       // e.g. "yourchannel" — set this and the demo becomes a real Twitch embed
+  timezone: "America/Chicago",             // server / raid timezone
+  raidNights: [                            // day: 0=Sun … 6=Sat, time in 24h
+    { day: 2, label: "TUE", name: "Onyxia's Lair", time: "19:30", length: "2 hrs", note: "[Placeholder: main raid night]" },
+    { day: 4, label: "THU", name: "Molten Core",   time: "19:30", length: "3 hrs", note: "[Placeholder: progression night]" },
+    { day: 0, label: "SUN", name: "Alt / Catch-up", time: "18:00", length: "2 hrs", note: "[Placeholder: optional night]" },
+  ],
+  progress: [
+    { raid: "Onyxia's Lair",    killed: 0, total: 1 },
+    { raid: "Molten Core",      killed: 0, total: 10 },
+    { raid: "Blackwing Lair",   killed: 0, total: 8 },
+  ],
+  recruitment: [
+    ["Warrior","open"],["Mage","low"],["Priest","open"],["Rogue","low"],["Warlock","open"],
+    ["Hunter","closed"],["Druid","open"],["Shaman","open"],
+  ],
+  officers: [
+    { name: "[Guild Master]", role: "Guild Master", cls: "Mage" },
+    { name: "[Officer]",      role: "Raid Leader",  cls: "[Class]" },
+    { name: "[Officer]",      role: "Class Lead",   cls: "[Class]" },
+  ],
+  accomplishments: [
+    { date: "[Date]",       title: "Guild founded",                     cat: "Community", text: "[The day Somebody Pulled was created.]" },
+    { date: "Dec 2026",     title: "Onyxia attunements underway",       cat: "Raids",     text: "[Members working through Blood and Thunder → Warlord's Command → UBRS.]" },
+    { date: "Coming soon",  title: "First Onyxia kill",                 cat: "Raids",     text: "Onyxia's Lair opens December 9. Our first kill goes here.", upcoming: true },
+    { date: "[Date]",       title: "[Dungeon achievement]",             cat: "Dungeons",  text: "[e.g. full-guild Stratholme / UBRS clear.]" },
+    { date: "[Date]",       title: "[Community milestone]",             cat: "Community", text: "[e.g. 50 members, first guild event, stream milestone.]" },
+  ],
+};
+/* ========================================================= */
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} },
+  keys() { try { return Object.keys(localStorage); } catch (e) { return []; } },
+};
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2600); }
+
+/* tabs */
+const tabs = $$("nav.tabs button");
+function show(id, push = true) {
+  if (!document.getElementById(id)) id = "welcome";
+  tabs.forEach(b => b.setAttribute("aria-selected", b.dataset.tab === id));
+  $$("section.panel").forEach(p => p.classList.toggle("active", p.id === id));
+  $("nav.tabs").classList.remove("open"); $("#menuBtn").setAttribute("aria-expanded", "false");
+  if (push) history.replaceState(null, "", "#" + id);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  if (id === "raids") animateBars();
+}
+tabs.forEach(b => b.addEventListener("click", () => show(b.dataset.tab)));
+$("[data-go]").addEventListener("click", e => { e.preventDefault(); show("welcome"); });
+$("#menuBtn").addEventListener("click", () => { const n = $("nav.tabs"); n.classList.toggle("open"); $("#menuBtn").setAttribute("aria-expanded", n.classList.contains("open")); });
+$("#discordBtn").href = CONFIG.discordUrl;
+
+/* raid nights + countdown */
+$("#nights").innerHTML = CONFIG.raidNights.map(n => `
+  <div class="card night"><div class="day">${n.label}</div>
+   <div><div class="kicker">${fmtTime(n.time)} · ${n.length}</div><h3>${n.name}</h3><p class="muted">${n.note}</p></div></div>`).join("");
+function fmtTime(t) { const [h, m] = t.split(":").map(Number); return `${(h % 12) || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; }
+
+function nowInTZ() {
+  // wall-clock time in the configured timezone, expressed as a local Date for easy math
+  const p = new Intl.DateTimeFormat("en-US", { timeZone: CONFIG.timezone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" })
+    .formatToParts(new Date()).reduce((a, x) => (a[x.type] = x.value, a), {});
+  return new Date(+p.year, p.month - 1, +p.day, +p.hour, +p.minute, +p.second);
+}
+function nextRaid() {
+  const now = nowInTZ(); let best = null;
+  for (const n of CONFIG.raidNights) {
+    const [h, m] = n.time.split(":").map(Number);
+    const d = new Date(now); d.setHours(h, m, 0, 0);
+    d.setDate(d.getDate() + ((n.day - now.getDay() + 7) % 7));
+    if (d <= now) d.setDate(d.getDate() + 7);
+    if (!best || d < best.at) best = { at: d, n };
+  }
+  return best && { ms: best.at - now, n: best.n };
+}
+function tick() {
+  const r = nextRaid(); if (!r) return;
+  let s = Math.floor(r.ms / 1000);
+  $("#cd-d").textContent = Math.floor(s / 86400); s %= 86400;
+  $("#cd-h").textContent = String(Math.floor(s / 3600)).padStart(2, "0"); s %= 3600;
+  $("#cd-m").textContent = String(Math.floor(s / 60)).padStart(2, "0");
+  $("#cd-s").textContent = String(s % 60).padStart(2, "0");
+  $(".next-raid-label").textContent = `Next raid · ${r.n.name} · in`;
+}
+tick(); setInterval(tick, 1000);
+
+/* progression */
+$("#progress").innerHTML = CONFIG.progress.map(p => `
+  <div class="prog"><div class="row"><span>${p.raid}</span><span class="gold-text">${p.killed}/${p.total}</span></div>
+  <div class="bar-track"><div class="bar-fill" data-w="${Math.max(p.killed / p.total * 100, 2)}"></div></div></div>`).join("");
+function animateBars() { $$(".bar-fill").forEach(b => { b.style.width = "0"; requestAnimationFrame(() => requestAnimationFrame(() => b.style.width = b.dataset.w + "%")); }); }
+
+/* recruitment */
+const ORDER = ["open", "low", "closed"];
+function drawRecruit() {
+  $("#recruit").innerHTML = CONFIG.recruitment.map(([c, s], i) => `<tr><td class="cinzel" style="font-size:15px">${c}</td><td><button class="status ${s}" data-i="${i}" style="all:unset;cursor:pointer"><span class="status ${s}">${s.toUpperCase()}</span></button></td></tr>`).join("");
+  $$("#recruit button").forEach(b => b.addEventListener("click", () => {
+    const r = CONFIG.recruitment[b.dataset.i]; r[1] = ORDER[(ORDER.indexOf(r[1]) + 1) % 3]; drawRecruit();
+  }));
+}
+drawRecruit();
+$("#clsSelect").innerHTML += CONFIG.recruitment.map(([c]) => `<option>${c}</option>`).join("");
+$("#applyForm").addEventListener("submit", e => { e.preventDefault(); const n = new FormData(e.target).get("name"); e.target.reset(); toast(`Thanks, ${n}! (Demo — not sent anywhere yet.)`); });
+
+/* roster */
+$("#roster").innerHTML = CONFIG.officers.map(o => `
+  <div class="card member"><div class="avatar">${o.name.replace(/[\[\]]/g, "").charAt(0) || "?"}</div>
+  <h3>${o.name}</h3><div class="role">${o.role}</div><p class="muted">${o.cls}</p></div>`).join("");
+
+/* accomplishments */
+const cats = ["All", ...new Set(CONFIG.accomplishments.map(a => a.cat))];
+$("#filters").innerHTML = cats.map((c, i) => `<button class="${i ? "" : "on"}" data-cat="${c}">${c}</button>`).join("");
+$("#timeline").innerHTML = CONFIG.accomplishments.map(a => `
+  <div class="card ach ${a.upcoming ? "upcoming" : ""}" data-cat="${a.cat}">
+   <div class="meta"><span class="kicker">${a.date}</span><span class="tag">${a.cat}</span></div>
+   <h3 style="margin-top:6px">${a.title}</h3><p>${a.text}</p></div>`).join("");
+$$("#filters button").forEach(b => b.addEventListener("click", () => {
+  $$("#filters button").forEach(x => x.classList.toggle("on", x === b));
+  $$(".ach").forEach(a => a.hidden = !(b.dataset.cat === "All" || a.dataset.cat === b.dataset.cat));
+}));
+
+
+/* stream: real Twitch embed if a channel is set, otherwise the simulated player */
+(function stream() {
+  const ch = CONFIG.twitchChannel.trim();
+  const url = ch ? `https://www.twitch.tv/${ch}` : "#";
+  $("#twitchLink").href = url; $("#player").href = url;
+  if (ch) {
+    const host = location.hostname || "localhost";
+    $("#player").outerHTML = `<iframe class="player" style="border:0;width:100%" allowfullscreen
+      src="https://player.twitch.tv/?channel=${encodeURIComponent(ch)}&parent=${host}&muted=true"></iframe>`;
+    $("#chatLog").parentElement.outerHTML = `<iframe class="chat" style="border:0;width:100%;min-height:360px"
+      src="https://www.twitch.tv/embed/${encodeURIComponent(ch)}/chat?parent=${host}&darkpopout"></iframe>`;
+    return;
+  }
+  ["#player", "#twitchLink"].forEach(s => $(s).addEventListener("click", e => { e.preventDefault(); toast("Add your Twitch channel in the settings block to go live"); }));
+  const names = [["Pulledbyme","#ff4f4f"],["Tankadin","#f58cba"],["Frostbolt4u","#69ccf0"],["Rendrunner","#c79c6e"],["Lockedin","#9482c9"],["Totemtom","#0070de"],["Sneakypete","#fff569"]];
+  const lines = ["who pulled","LUL","GG","is that UBRS?","attuned yet?","mage carrying again","BOP the healer pls","Ony tomorrow lets gooo","that pull was 100% intentional","+5% xp food check","wipe incoming KEKW","nice AoE"];
+  const log = $("#chatLog");
+  const add = () => {
+    const [n, c] = names[Math.random() * names.length | 0];
+    const p = document.createElement("p");
+    p.innerHTML = `<b style="color:${c}">${n}</b>: ${lines[Math.random() * lines.length | 0]}`;
+    log.appendChild(p); while (log.children.length > 14) log.firstChild.remove();
+  };
+  for (let i = 0; i < 6; i++) add();
+  setInterval(add, 2600);
+  let v = 42, up = 5047;
+  setInterval(() => {
+    v = Math.max(12, v + (Math.random() * 7 | 0) - 3); $("#viewers").textContent = `● ${v} viewers`;
+    up++; $("#uptime").textContent = `LIVE ${up / 3600 | 0}:${String((up % 3600) / 60 | 0).padStart(2, "0")}:${String(up % 60).padStart(2, "0")}`;
+  }, 1000);
+})();
+
+
+/* edit mode — inline text editing saved to this browser */
+const editable = $$("[data-edit]");
+editable.forEach(el => { const v = store.get("sp:" + el.dataset.edit); if (v !== null) el.textContent = v; });
+$("#editBtn").addEventListener("click", () => {
+  const on = document.body.classList.toggle("editing");
+  $("#editBtn").classList.toggle("on", on);
+  editable.forEach(el => el.contentEditable = on);
+  toast(on ? "Edit mode on — click dashed text to change it" : "Edits saved in this browser");
+});
+editable.forEach(el => el.addEventListener("input", () => store.set("sp:" + el.dataset.edit, el.textContent)));
+$("#resetEdits").addEventListener("click", () => { store.keys().filter(k => k.startsWith("sp:")).forEach(store.del); location.reload(); });
+
+show((location.hash || "#welcome").slice(1), false);
+</script>
+</body>
+</html>
