@@ -10,6 +10,33 @@
   const LIVE = !!(cfg.supabaseUrl && cfg.supabaseAnonKey);
   const ALL_PERMS = SP.PERMS.map(p => p.id);
 
+  /* ---------- "Remember this computer" ----------
+     Remembered: the sign-in is kept in localStorage until the date below (60 days).
+     Not remembered: it lives in sessionStorage and ends when the browser closes. */
+  const REMEMBER_DAYS = 60, REM_KEY = "sp:remember_until";
+  const safe = st => { try { const t = "__sp"; st.setItem(t, "1"); st.removeItem(t); return st; } catch (e) { return null; } };
+  const LS = safe(g.localStorage), SS = safe(g.sessionStorage);
+  const memStore = {}; const MEM = { getItem: k => (k in memStore ? memStore[k] : null), setItem: (k, v) => (memStore[k] = String(v)), removeItem: k => delete memStore[k] };
+  const Remember = {
+    until() { const v = LS && +LS.getItem(REM_KEY); return v || 0; },
+    active() { return this.until() > Date.now(); },
+    set(on) {
+      if (!LS) return;
+      if (on) LS.setItem(REM_KEY, String(Date.now() + REMEMBER_DAYS * 864e5)); else LS.removeItem(REM_KEY);
+    },
+    storage() { return (this.active() ? LS : SS) || MEM; },
+    /* expired → wipe the saved sign-in so the next visit asks for password + 2FA again */
+    enforce(prefixTest) {
+      const u = this.until();
+      if (LS && u && u <= Date.now()) {
+        Object.keys(LS).filter(prefixTest).forEach(k => LS.removeItem(k));
+        LS.removeItem(REM_KEY);
+      }
+    },
+    adapter() { return { getItem: k => this.storage().getItem(k), setItem: (k, v) => this.storage().setItem(k, v), removeItem: k => { [LS, SS, MEM].forEach(st => st && st.removeItem(k)); } }; },
+  };
+  g.SPRemember = { days: REMEMBER_DAYS, until: () => Remember.until(), active: () => Remember.active(), set: on => Remember.set(on) };
+
   function loadScript(src) {
     return new Promise((res, rej) => {
       const s = document.createElement("script");
@@ -29,9 +56,10 @@
     let client = null;
     async function sb() {
       if (client) return client;
+      Remember.enforce(k => /^sb-.*-auth-token/.test(k));
       if (!g.supabase) await loadScript("js/vendor/supabase-2.120.0.min.js");
       client = g.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
-        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storage: Remember.adapter() },
       });
       return client;
     }
@@ -215,7 +243,10 @@
     }
     seed();
     let listeners = [];
-    const me = () => { const id = sget("session"); return id ? sget("users", []).find(u => u.id === id) : null; };
+    Remember.enforce(k => k === K + "session");
+    const getSess = () => { const v = Remember.storage().getItem(K + "session"); return v ? JSON.parse(v) : null; };
+    const setSess = id => { [LS, SS].forEach(st => st && st.removeItem(K + "session")); if (id) Remember.storage().setItem(K + "session", JSON.stringify(id)); };
+    const me = () => { const id = getSess(); return id ? sget("users", []).find(u => u.id === id) : null; };
     const sessionObj = () => { const u = me(); return u ? { user: { id: u.id, email: u.email } } : null; };
     const roleOf = u => sget("roles", []).find(r => r.id === u.role_id) || null;
     const can = p => { const u = me(); if (!u || !u.active) return false; const r = roleOf(u); return !!r && (r.is_super || r.permissions.includes(p)); };
@@ -240,7 +271,7 @@
         const u = sget("users", []).find(x => x.email.toLowerCase() === id || (x.username || "").toLowerCase() === id);
         if (!u || u.password !== password) deny(id.includes("@") ? "Invalid login credentials" : "Invalid username or password");
         if (!u.active) deny("This account has been disabled");
-        sset("session", u.id); fire();
+        setSess(u.id); fire();
       },
       async signUp(email, password, displayName, _captcha, username) {
         await wait(300);
@@ -249,7 +280,7 @@
         if (username && !(await this.usernameAvailable(username))) deny("That username is taken or not allowed");
         const def = sget("roles", []).find(r => r.is_default);
         const u = { id: uid(), email, username: username || null, password, display_name: displayName || email.split("@")[0], provider: "email", role_id: def && def.id, active: true, created_at: new Date().toISOString() };
-        users.push(u); sset("users", users); sset("session", u.id); fire();
+        users.push(u); sset("users", users); setSess(u.id); fire();
         return { needsConfirm: false };
       },
       async signInDiscord() { deny("Discord login works once the site is connected to Supabase."); },
@@ -264,20 +295,20 @@
       async mfaVerify() { deny("Two-factor login works once the site is connected to Supabase."); },
       async mfaRemove() { deny("Two-factor login works once the site is connected to Supabase."); },
       async resetPassword() { await wait(); },
-      async updatePassword(pw) { const users = sget("users", []); const u = users.find(x => x.id === sget("session")); u.password = pw; sset("users", users); },
-      async signOut() { sset("session", null); fire(); },
+      async updatePassword(pw) { const users = sget("users", []); const u = users.find(x => x.id === getSess()); u.password = pw; sset("users", users); },
+      async signOut() { setSess(null); fire(); },
       async access() {
         const u = me(); if (!u) return null; const r = roleOf(u);
         return { id: u.id, email: u.email, username: u.username || null, display_name: u.display_name, active: u.active,
                  discord_name: u.discord_name || null, avatar_url: null, discord_linked: !!u.discord_name, role: r ? r.name : null, role_id: u.role_id,
                  is_super: !!(r && r.is_super), permissions: r ? (r.is_super ? ALL_PERMS : r.permissions) : [] };
       },
-      async updateMyName(name) { const users = sget("users", []); users.find(x => x.id === sget("session")).display_name = name; sset("users", users); },
+      async updateMyName(name) { const users = sget("users", []); users.find(x => x.id === getSess()).display_name = name; sset("users", users); },
       async usernameAvailable(u) {
         return /^[A-Za-z0-9_.-]{3,20}$/.test(u || "") && !sget("users", []).some(x => (x.username || "").toLowerCase() === u.toLowerCase());
       },
       async updateMyUsername(u) {
-        const users = sget("users", []); const me0 = users.find(x => x.id === sget("session"));
+        const users = sget("users", []); const me0 = users.find(x => x.id === getSess());
         if (u && (me0.username || "").toLowerCase() !== u.toLowerCase() && !(await this.usernameAvailable(u))) deny("That username is taken or not allowed");
         me0.username = u || null; sset("users", users);
       },

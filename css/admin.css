@@ -192,3 +192,6 @@ body.admin main{max-width:none;padding:0}
 .code-inp{font:700 24px ui-monospace,Menlo,monospace !important;letter-spacing:.3em;text-align:center}
 .mfa-on{color:#9fe08f;font:700 13px Cinzel,serif;letter-spacing:.08em}
 .mfa-off{color:#f0c86a;font:700 13px Cinzel,serif;letter-spacing:.08em}
+
+.chk.remember{margin:-2px 0 12px;font-size:16px;color:var(--muted)}
+.chk.remember input{width:auto;margin-top:5px}

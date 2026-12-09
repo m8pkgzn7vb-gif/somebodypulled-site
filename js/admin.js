@@ -75,7 +75,9 @@ async function busy(form, fn) {
   resetCaptcha(form); b.disabled = false;
 }
 $("#loginForm").addEventListener("submit", e => { e.preventDefault(); const f = new FormData(e.target);
-  busy(e.target, async () => { await S.signIn(f.get("email").trim(), f.get("password"), captchaToken(e.target)); await enter(); }); });
+  busy(e.target, async () => {
+    window.SPRemember.set(!!f.get("remember")); markFreshAuth();
+    await S.signIn(f.get("email").trim(), f.get("password"), captchaToken(e.target)); await enter(); }); });
 $("#signupForm").addEventListener("submit", e => { e.preventDefault(); const f = new FormData(e.target);
   busy(e.target, async () => {
     const r = await S.signUp(f.get("email").trim(), f.get("password"), f.get("name").trim(), captchaToken(e.target), f.get("username").trim());
@@ -89,9 +91,16 @@ $("#resetForm").addEventListener("submit", e => { e.preventDefault(); const f = 
     if (f.get("password") !== f.get("password2")) throw new Error("The passwords don't match");
     await S.updatePassword(f.get("password")); history.replaceState(null, "", location.pathname); toast("Password updated"); await enter();
   }); });
-$("#discordLogin").addEventListener("click", async () => { try { await S.signInDiscord(); } catch (e) { msg($("#authMsg"), "err", e.message); } });
-$("#signOut").addEventListener("click", async () => { if (dirty && !confirmLeave()) return; await S.signOut(); ACC = null; showAuth(); });
+$("#discordLogin").addEventListener("click", async () => { try { window.SPRemember.set($("#rememberMe").checked); markFreshAuth(); await S.signInDiscord(); } catch (e) { msg($("#authMsg"), "err", e.message); } });
+$("#signOut").addEventListener("click", async () => { if (dirty && !confirmLeave()) return; await S.signOut(); window.SPRemember.set(false); ACC = null; showAuth(); });
 $("#resetDemo").addEventListener("click", async e => { e.preventDefault(); S.resetDemo(); location.reload(); });
+
+/* "Remember this computer": the 60 days start once sign-in (incl. two-factor) is complete */
+function markFreshAuth() { try { sessionStorage.setItem("sp:fresh_auth", "1"); } catch (e) {} }
+function completeFreshAuth() {
+  let fresh = false; try { fresh = sessionStorage.getItem("sp:fresh_auth") === "1"; sessionStorage.removeItem("sp:fresh_auth"); } catch (e) {}
+  if (fresh && window.SPRemember.active()) window.SPRemember.set(true);
+}
 
 async function enter() {
   ACC = await S.access();
@@ -102,6 +111,7 @@ async function enter() {
     if (a.nextLevel === "aal2" && a.currentLevel !== "aal2") return showMfa("challenge");
     if (ACC.is_super && !ACC.has_mfa) return showMfa("enroll");
   }
+  completeFreshAuth();
   $("#authView").classList.add("hide"); $("#appView").classList.remove("hide");
   buildNav();
   go((location.hash.match(/^#\/([\w-]+)/) || [])[1] || "dashboard", true);
@@ -749,8 +759,17 @@ async function pgMe() {
       <div class="fgrid"><label class="field w3"><span>New password</span><input class="inp" id="pw1" type="password" minlength="8" autocomplete="new-password"></label>
       <label class="field w3"><span>Repeat</span><input class="inp" id="pw2" type="password" minlength="8" autocomplete="new-password"></label></div>
       <div style="display:flex;justify-content:flex-end"><button class="btn" id="savePw">Update password</button></div></div>
+    <div class="panelbox"><h2>This computer</h2><div id="rememberBox"></div></div>
     <div class="panelbox"><h2>Discord</h2><p class="help">Link your Discord so you can sign in with one click and your Discord name and avatar show on your account.</p><div id="discordBox"></div></div>
     <div class="panelbox"><h2>Two-factor login</h2><p class="help">Adds a 6-digit code from your phone at sign-in, so a stolen password alone can't get in.</p><div id="mfaBox"></div></div>`;
+  const rbox = $("#rememberBox");
+  const until = window.SPRemember.until();
+  rbox.innerHTML = window.SPRemember.active()
+    ? `<p style="margin:0 0 10px"><span class="mfa-on">✓ REMEMBERED</span> — you'll stay signed in on this computer until <b>${fmtDate(until)}</b>, then you'll need your password${ACC.has_mfa ? " and two-factor code" : ""} again.</p>
+       <button class="btn sm danger" id="forgetPc">Forget this computer & sign out</button>`
+    : `<p style="margin:0" class="muted">Not remembered — you'll be signed out when you close the browser. Tick “Remember this computer for 60 days” next time you sign in to stay signed in.</p>`;
+  const fp = $("#forgetPc");
+  fp && fp.addEventListener("click", async () => { window.SPRemember.set(false); await S.signOut(); ACC = null; showAuth(); toast("This computer has been forgotten"); });
   const dbox = $("#discordBox");
   const drawDiscord = async () => {
     if (!S.discordSupported) { dbox.innerHTML = `<p class="muted" style="margin:0">Available once the site is connected to the database (not in demo mode).</p>`; return; }
