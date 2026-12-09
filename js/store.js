@@ -81,7 +81,20 @@
       },
       async signInDiscord() {
         const c = await sb();
-        ok(await c.auth.signInWithOAuth({ provider: "discord", options: { redirectTo: location.origin + location.pathname } }));
+        ok(await c.auth.signInWithOAuth({ provider: "discord", options: { redirectTo: location.origin + location.pathname, scopes: "identify email" } }));
+      },
+      discordSupported: true,
+      async identities() { const c = await sb(); const r = await c.auth.getUserIdentities(); return (r.data && r.data.identities) || []; },
+      async linkDiscord() {
+        const c = await sb();
+        ok(await c.auth.linkIdentity({ provider: "discord", options: { redirectTo: location.origin + location.pathname, scopes: "identify email" } }));
+      },
+      async unlinkDiscord() {
+        const c = await sb();
+        const ids = await this.identities();
+        if (ids.length < 2) throw new Error("Discord is this account's only way to sign in, so it can't be unlinked. Add a password first.");
+        const d = ids.find(i => i.provider === "discord"); if (!d) return;
+        ok(await c.auth.unlinkIdentity(d));
       },
       async resetPassword(email, captchaToken) {
         const c = await sb();
@@ -188,7 +201,7 @@
       sset("roles", roles);
       sset("users", [
         { id: "demo-super", email: "admin@demo.gg", username: "guildmaster", password: "demo", display_name: "Guild Master", provider: "email", role_id: superR.id, active: true, created_at: new Date(now - 864e5 * 30).toISOString() },
-        { id: uid(), email: "officer@demo.gg", username: "raidleaderbob", password: "demo", display_name: "Raidleaderbob", provider: "discord", role_id: rl.id, active: true, created_at: new Date(now - 864e5 * 12).toISOString() },
+        { id: uid(), email: "officer@demo.gg", username: "raidleaderbob", password: "demo", display_name: "Raidleaderbob", discord_name: "Bob the Raid Leader", provider: "discord", role_id: rl.id, active: true, created_at: new Date(now - 864e5 * 12).toISOString() },
         { id: uid(), email: "healer@demo.gg", username: "holyheals", password: "demo", display_name: "Holyheals", provider: "email", role_id: off.id, active: true, created_at: new Date(now - 864e5 * 6).toISOString() },
         { id: uid(), email: "newbie@demo.gg", username: "pullsalot", password: "demo", display_name: "Pullsalot", provider: "email", role_id: mem0.id, active: true, created_at: new Date(now - 864e5).toISOString() },
       ]);
@@ -240,6 +253,10 @@
         return { needsConfirm: false };
       },
       async signInDiscord() { deny("Discord login works once the site is connected to Supabase."); },
+      discordSupported: false,
+      async identities() { return []; },
+      async linkDiscord() { deny("Discord linking works once the site is connected to Supabase."); },
+      async unlinkDiscord() { deny("Discord linking works once the site is connected to Supabase."); },
       mfaSupported: false,
       async aal() { return { currentLevel: "aal1", nextLevel: "aal1" }; },
       async mfaFactors() { return []; },
@@ -251,7 +268,8 @@
       async signOut() { sset("session", null); fire(); },
       async access() {
         const u = me(); if (!u) return null; const r = roleOf(u);
-        return { id: u.id, email: u.email, username: u.username || null, display_name: u.display_name, active: u.active, role: r ? r.name : null, role_id: u.role_id,
+        return { id: u.id, email: u.email, username: u.username || null, display_name: u.display_name, active: u.active,
+                 discord_name: u.discord_name || null, avatar_url: null, discord_linked: !!u.discord_name, role: r ? r.name : null, role_id: u.role_id,
                  is_super: !!(r && r.is_super), permissions: r ? (r.is_super ? ALL_PERMS : r.permissions) : [] };
       },
       async updateMyName(name) { const users = sget("users", []); users.find(x => x.id === sget("session")).display_name = name; sset("users", users); },

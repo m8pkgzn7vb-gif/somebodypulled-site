@@ -46,6 +46,9 @@ function captchaToken(form) {
 }
 function resetCaptcha(form) { const el = form && form.querySelector("[data-captcha]"); if (el && el.dataset.wid && window.turnstile) window.turnstile.reset(el.dataset.wid); }
 
+const avatar = (url, name, size = 26) => url && /^https:\/\/cdn\.discordapp\.com\//.test(url)
+  ? `<img src="${esc(url)}" alt="" width="${size}" height="${size}" style="border-radius:50%;vertical-align:middle;margin-right:8px;border:1px solid var(--gold-lo)">`
+  : "";
 const fmtDate = d => d ? new Date(d).toLocaleString([], { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : "—";
 
 /* ======================= AUTH ======================= */
@@ -173,7 +176,7 @@ function buildNav() {
   $$("#sideNav a.nav").forEach(a => a.addEventListener("click", () => go(a.dataset.r)));
   $("#mobileNav").innerHTML = navItems().map(it => `<option value="${it.id}">${esc((it.grp ? it.grp + " · " : "") + it.label)}</option>`).join("");
   $("#mobileNav").onchange = e => go(e.target.value);
-  $("#meBox").innerHTML = `<b>${esc(ACC.display_name || ACC.email)}</b><span class="rank-pill ${ACC.is_super ? "super" : ""}">${esc(ACC.role || "No rank")}</span>`;
+  $("#meBox").innerHTML = `<b>${avatar(ACC.avatar_url, "", 22)}${esc(ACC.display_name || ACC.email)}</b><span class="rank-pill ${ACC.is_super ? "super" : ""}">${esc(ACC.role || "No rank")}</span>`;
   $("#demoStrip").classList.toggle("hide", S.mode !== "demo");
   $$("#sideNav a.nav").forEach(a => a.classList.toggle("on", a.dataset.r === route));
 }
@@ -627,8 +630,9 @@ async function pgAccounts() {
       ${users.map(u => {
         const r = roles.find(x => x.id === u.role_id); const lockSuper = r && r.is_super && !ACC.is_super;
         return `<tr data-id="${esc(u.id)}">
-          <td class="who-cell"><b>${esc(u.display_name || "—")}</b>${u.id === ACC.id ? '<span class="you">YOU</span>' : ""}<small>${u.username ? "@" + esc(u.username) + " · " : ""}${esc(u.email || "")}</small></td>
-          <td><span class="prov ${esc(u.provider === "discord" ? "discord" : "email")}">${u.provider === "discord" ? "Discord" : "Email + password"}</span></td>
+          <td class="who-cell"><b>${avatar(u.avatar_url, u.display_name)}${esc(u.display_name || "—")}</b>${u.id === ACC.id ? '<span class="you">YOU</span>' : ""}<small>${u.username ? "@" + esc(u.username) + " · " : ""}${esc(u.email || "")}</small></td>
+          <td>${u.provider !== "discord" ? '<span class="prov email">Email + password</span> ' : ""}${u.provider === "discord" || u.discord_name || u.discord_id
+              ? `<span class="prov discord" title="${esc(u.discord_name || "")}">Discord${u.discord_name ? ": " + esc(u.discord_name) : ""}</span>` : ""}</td>
           <td><select class="inp" data-role ${lockSuper ? "disabled" : ""}>
             <option value="">— No rank —</option>
             ${roles.map(x => `<option value="${esc(x.id)}" ${x.id === u.role_id ? "selected" : ""} ${x.is_super && !ACC.is_super ? "disabled" : ""}>${esc(x.name)}</option>`).join("")}</select></td>
@@ -745,7 +749,27 @@ async function pgMe() {
       <div class="fgrid"><label class="field w3"><span>New password</span><input class="inp" id="pw1" type="password" minlength="8" autocomplete="new-password"></label>
       <label class="field w3"><span>Repeat</span><input class="inp" id="pw2" type="password" minlength="8" autocomplete="new-password"></label></div>
       <div style="display:flex;justify-content:flex-end"><button class="btn" id="savePw">Update password</button></div></div>
+    <div class="panelbox"><h2>Discord</h2><p class="help">Link your Discord so you can sign in with one click and your Discord name and avatar show on your account.</p><div id="discordBox"></div></div>
     <div class="panelbox"><h2>Two-factor login</h2><p class="help">Adds a 6-digit code from your phone at sign-in, so a stolen password alone can't get in.</p><div id="mfaBox"></div></div>`;
+  const dbox = $("#discordBox");
+  const drawDiscord = async () => {
+    if (!S.discordSupported) { dbox.innerHTML = `<p class="muted" style="margin:0">Available once the site is connected to the database (not in demo mode).</p>`; return; }
+    if (ACC.discord_linked) {
+      const ids = await S.identities().catch(() => []);
+      dbox.innerHTML = `<p style="margin:0 0 10px">${avatar(ACC.avatar_url, "", 34)}<span class="prov discord">Linked</span> <b>${esc(ACC.discord_name || "Discord account")}</b></p>
+        ${ids.length > 1 ? `<button class="btn sm danger" id="dcUnlink">Unlink Discord</button>` : `<p class="help" style="margin:0">Discord is this account's only sign-in method, so it can't be unlinked.</p>`}`;
+      const b = $("#dcUnlink");
+      b && b.addEventListener("click", async () => {
+        if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = "Click again to unlink"; return; }
+        try { await S.unlinkDiscord(); ACC = await S.access(); buildNav(); toast("Discord unlinked"); drawDiscord(); } catch (e) { toast(e.message, 5000); } });
+    } else if (C && C.auth && C.auth.discordLogin) {
+      dbox.innerHTML = `<button class="btn discord" id="dcLink">Link Discord account</button>`;
+      $("#dcLink").addEventListener("click", async () => { try { await S.linkDiscord(); } catch (e) { toast(e.message, 5000); } });
+    } else {
+      dbox.innerHTML = `<p class="muted" style="margin:0">Discord sign-in isn't switched on yet. A Super Admin can turn it on in Settings once the Discord app is connected.</p>`;
+    }
+  };
+  drawDiscord().catch(e => (dbox.innerHTML = `<div class="msg err">${esc(e.message)}</div>`));
   const box = $("#mfaBox");
   const drawMfa = async () => {
     if (!S.mfaSupported) { box.innerHTML = `<p class="muted" style="margin:0">Available once the site is connected to the database (not in demo mode).</p>`; return; }

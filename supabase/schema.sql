@@ -67,6 +67,11 @@ do $$ begin
 exception when duplicate_object then null; end $$;
 create unique index if not exists profiles_username_unique on public.profiles (lower(username));
 
+-- Linked Discord account (filled in by the server when someone signs in with / links Discord)
+alter table public.profiles add column if not exists discord_id   text;
+alter table public.profiles add column if not exists discord_name text;
+alter table public.profiles add column if not exists avatar_url   text;
+
 -- Failed username sign-ins (for lockout); no policies = only server functions can touch it
 create table if not exists public.login_attempts (
   username text not null,
@@ -130,6 +135,7 @@ create or replace function public.my_access() returns jsonb
 language sql stable security definer set search_path = public, auth as $$
   select jsonb_build_object(
     'id', pr.id, 'email', pr.email, 'username', pr.username, 'display_name', pr.display_name, 'active', pr.active,
+    'discord_name', pr.discord_name, 'avatar_url', pr.avatar_url, 'discord_linked', pr.discord_id is not null,
     'role', r.name, 'role_id', r.id, 'is_super', coalesce(r.is_super,false),
     'aal', coalesce(auth.jwt()->>'aal','aal1'),
     'has_mfa', exists (select 1 from auth.mfa_factors f where f.user_id = pr.id and f.status = 'verified'),
@@ -150,7 +156,11 @@ declare
   rid uuid;
   uname text;
 begin
-  uname := nullif(trim(new.raw_user_meta_data->>'username'), '');
+  uname := nullif(trim(coalesce(new.raw_user_meta_data->>'username',
+                                 new.raw_user_meta_data->'custom_claims'->>'global_name',
+                                 new.raw_user_meta_data->>'name')), '');
+  uname := regexp_replace(coalesce(uname, ''), '[^A-Za-z0-9_.-]', '', 'g');
+  uname := nullif(left(uname, 20), '');
   if uname is not null and (uname !~ '^[A-Za-z0-9_.-]{3,20}$'
        or exists (select 1 from profiles where lower(username) = lower(uname))) then
     uname := null;
@@ -163,7 +173,8 @@ begin
   end if;
   insert into profiles (id, email, username, display_name, provider, role_id)
   values (new.id, new.email, uname,
-          left(coalesce(new.raw_user_meta_data->>'display_name', new.raw_user_meta_data->>'full_name',
+          left(coalesce(new.raw_user_meta_data->>'display_name', new.raw_user_meta_data->'custom_claims'->>'global_name',
+                        new.raw_user_meta_data->>'full_name',
                         new.raw_user_meta_data->>'name', split_part(new.email,'@',1)), 40),
           coalesce(new.raw_app_meta_data->>'provider','email'),
           rid)
@@ -226,6 +237,9 @@ declare
 begin
   -- these columns are never editable from the browser
   new.id := old.id; new.email := old.email; new.provider := old.provider; new.created_at := old.created_at;
+  if auth.uid() is not null then   -- browser request: Discord details only come from Discord itself
+    new.discord_id := old.discord_id; new.discord_name := old.discord_name; new.avatar_url := old.avatar_url;
+  end if;
 
   if new.role_id is distinct from old.role_id or new.active is distinct from old.active then
     if not has_perm('users.manage') then
@@ -250,6 +264,34 @@ end $$;
 drop trigger if exists guard_profile on public.profiles;
 create trigger guard_profile before update on public.profiles
   for each row execute function public.guard_profile();
+
+-- Keep the Discord name / avatar on the profile in sync with the linked Discord identity
+create or replace function public.sync_discord_identity() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare d jsonb;
+begin
+  if tg_op = 'DELETE' then
+    if old.provider = 'discord' then
+      update profiles set discord_id = null, discord_name = null, avatar_url = null where id = old.user_id;
+    end if;
+    return old;
+  end if;
+  if new.provider = 'discord' then
+    d := new.identity_data;
+    update profiles set
+      discord_id   = new.provider_id,
+      discord_name = left(coalesce(d->'custom_claims'->>'global_name', d->>'full_name', d->>'name'), 40),
+      avatar_url   = case when d->>'avatar_url' ~ '^https://cdn\.discordapp\.com/' then d->>'avatar_url' end
+    where id = new.user_id;
+  end if;
+  return new;
+exception when others then
+  return coalesce(new, old);   -- never block a sign-in over cosmetics
+end $$;
+
+drop trigger if exists sync_discord_identity on auth.identities;
+create trigger sync_discord_identity after insert or update or delete on auth.identities
+  for each row execute function public.sync_discord_identity();
 
 create or replace function public.guard_role() returns trigger
 language plpgsql security definer set search_path = public as $$
