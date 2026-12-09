@@ -10,6 +10,7 @@ needs to be re-run in Supabase.
 
 | Time | Area | Change | Commit |
 | --- | --- | --- | --- |
+| 11:40 PM | Raids | Raid Logger works when WoW is installed in Program Files: a copy-and-paste PowerShell script (tools/wow-log-mirror.ps1, nothing to download or install) mirrors new combat and chat log lines into "SP Raid Logs" in the user folder, which Chrome allows. Replaces the folder-link tip, which Chrome sees through. No database re-run needed. | — |
 | 12:15 AM | Raids | Raid Logger explains Chrome's "contains system files" block (WoW installed under Program Files) with two fixes: a folder link in Documents, or moving WoW out of Program Files. No database re-run needed. | — |
 | 12:05 AM | Raids | **Download Raid Logger** button on Raid nights: the logger installs from Chrome or Edge as an app (own window, desktop/taskbar icon, updates itself; no .exe). Setup steps listed on the page. No database re-run needed. | — |
 | 11:55 PM | Fix | Open pages now notice when a newer version of the site is live (checked every 5 minutes and when you come back to the tab) and show a Reload button, so members don't keep running an old version after updates. No database re-run needed. | — |

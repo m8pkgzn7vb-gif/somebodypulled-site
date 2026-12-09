@@ -41,12 +41,16 @@
     <p>It's the <b>Logs</b> folder inside your WoW Forever install (for example <code>C:\Program Files (x86)\World of Warcraft\_forever_\Logs</code>). The browser asks once for permission to read it; nothing is uploaded except raiders, bosses and loot.</p>
     <div class="rp-row"><button class="btn primary" id="pickFolder">Choose Logs folder</button><button class="btn" id="resume" hidden>Resume reading</button><span id="folderName" class="muted"></span></div>
     <p class="muted small">In game: tick <b>System → Network → Advanced Combat Logging</b>, then type <code>/combatlog</code> and <code>/chatlog</code> when you zone into the raid.</p>
-    <details class="rp-help"><summary>Chrome says it “can't open this folder because it contains system files”</summary>
-      <p>Chrome blocks every website from folders inside <b>Program Files</b>, which is where WoW installs by default. Two ways round it:</p>
+    <details class="rp-help" id="pfHelp"><summary>Chrome says it “can't open this folder because it contains system files”</summary>
+      <p>Chrome blocks every website from folders inside <b>Program Files</b>, which is where WoW installs by default (folder links don't get round it). The fix: a small PowerShell script that copies WoW's new log lines into a folder Chrome allows while you raid. You paste it; nothing is downloaded or installed.</p>
       <ol>
-        <li><b>Quick try:</b> open Command Prompt (Windows key, type <code>cmd</code>) and paste<br><code>mklink /J "%USERPROFILE%\Documents\WoW Logs" "C:\Program Files (x86)\World of Warcraft\_forever_\Logs"</code><br>(change the second path if WoW is elsewhere), then choose <b>Documents → WoW Logs</b> here. If Chrome shows the same message, use the next option.</li>
-        <li><b>Reliable:</b> close WoW and Battle.net, move the <code>World of Warcraft</code> folder to e.g. <code>C:\Games</code>, then in Battle.net use <b>Locate the game</b> on WoW Forever and point it at the new folder. Choose its <code>_forever_\Logs</code> folder here.</li>
-      </ol></details>
+        <li>Click <b>Copy script</b> below. (<a href="tools/wow-log-mirror.ps1" target="_blank" rel="noopener">Read it first</a> if you like: it only reads WoW's Logs folder and only writes to <code>SP Raid Logs</code> in your user folder.)</li>
+        <li>Press the <b>Windows key</b>, type <code>PowerShell</code>, open <b>Windows PowerShell</b> (not as administrator), paste with <b>right-click</b> or <b>Ctrl+V</b>, and press <b>Enter</b>. If Windows asks about pasting several lines, choose <b>Paste anyway</b>.</li>
+        <li>It shows “Reading … / Copying …”. Leave that window open while you raid.</li>
+        <li>Here, click <b>Choose Logs folder</b> and pick <code>C:\Users\&lt;your name&gt;\SP Raid Logs</code>.</li>
+      </ol>
+      <div class="rp-row"><button class="btn" id="copyMirror" type="button">Copy script</button><span class="muted" id="copyMirrorMsg"></span></div>
+      <p class="muted small">Or install WoW outside Program Files (for example <code>C:\Games</code>) and pick its <code>_forever_\Logs</code> folder directly.</p></details>
   </div>
 
   <div class="rp-card" id="runCard">
@@ -76,7 +80,7 @@
 <script src="js/config.js?v=ed4a872223"></script>
 <script src="js/vendor/supabase-2.120.0.min.js?v=54aa9c3d83"></script>
 <script src="js/raidparse.js?v=e3034c662f"></script>
-<script src="js/logger.js?v=551dee42f7"></script>
+<script src="js/logger.js?v=10c61793cc"></script>
 <script src="js/update-check.js?v=b765db9277"></script>
 </body>
 </html>

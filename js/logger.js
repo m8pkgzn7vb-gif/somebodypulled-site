@@ -111,6 +111,16 @@
     };
   }
 
+  /* ---------- copy the log-mirror script (for WoW installed under Program Files) ---------- */
+  $("#copyMirror").addEventListener("click", async () => {
+    try {
+      const txt = await fetch("tools/wow-log-mirror.ps1", { cache: "no-store" }).then(r => { if (!r.ok) throw new Error("couldn't load the script"); return r.text(); });
+      await navigator.clipboard.writeText(txt);
+      $("#copyMirrorMsg").textContent = "Copied. Paste it into Windows PowerShell and press Enter.";
+    } catch (e) { $("#copyMirrorMsg").textContent = "Couldn't copy: " + (e.message || e) + ". Open “Read it first” and copy the text from there."; }
+  });
+  if (location.hash === "#programfiles") $("#pfHelp").open = true;
+
   /* ---------- running ---------- */
   let state = P.newState(), combat = null, chat = null, timer = null, running = false, sending = false, lineCount = 0, lastRateAt = Date.now();
   function updateButtons() {
