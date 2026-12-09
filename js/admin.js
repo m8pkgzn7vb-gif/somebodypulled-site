@@ -784,7 +784,7 @@ async function pgMe() {
   rbox.innerHTML = window.SPRemember.active()
     ? `<p style="margin:0 0 10px"><span class="mfa-on">✓ REMEMBERED</span> — you'll stay signed in on this computer until <b>${fmtDate(until)}</b>, then you'll need your password${ACC.has_mfa ? " and two-factor code" : ""} again.</p>
        <button class="btn sm danger" id="forgetPc">Forget this computer & sign out</button>`
-    : `<p style="margin:0" class="muted">Not remembered — you'll be signed out when you close the browser. Tick “Remember this computer for 60 days” next time you sign in to stay signed in.</p>`;
+    : `<p style="margin:0" class="muted">Not remembered — you stay signed in across tabs until you fully close the browser. Leave “Keep me signed in on this computer for 60 days” ticked next time you sign in to stay signed in.</p>`;
   const fp = $("#forgetPc");
   fp && fp.addEventListener("click", async () => { window.SPRemember.set(false); await S.signOut(); ACC = null; showAuth(); toast("This computer has been forgotten"); });
   const dbox = $("#discordBox");
@@ -853,8 +853,14 @@ async function pgMe() {
   $("#signupNote").textContent = C.auth.signupNote || "";
   $("#demoBox").classList.toggle("hide", S.mode !== "demo");
   if (RECOVERY) { showAuth("reset"); return; }
-  const sess = await S.session().catch(() => null);
-  if (sess) await enter().catch(e => { showAuth(); msg($("#authMsg"), "err", e.message); });
+  const offline = () => {
+    showAuth(); msg($("#authMsg"), "err", "You're offline. Your sign-in is still saved on this computer — this page will reload automatically when you're back online.");
+    window.addEventListener("online", () => location.reload(), { once: true });
+  };
+  const isNetErr = e => !navigator.onLine || /fetch|network|timeout|load failed/i.test((e && e.message) || "");
+  const sess = await S.session().catch(e => (isNetErr(e) ? "offline" : null));
+  if (sess === "offline" || (!sess && !navigator.onLine)) offline();
+  else if (sess) await enter().catch(e => { if (isNetErr(e)) return offline(); showAuth(); msg($("#authMsg"), "err", e.message); });
   else showAuth(location.hash === "#signup" ? "signup" : "login");
   S.onAuth(s => { if (!s && ACC) { ACC = null; showAuth(); } });
 })();

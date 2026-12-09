@@ -10,28 +10,40 @@
   const LIVE = !!(cfg.supabaseUrl && cfg.supabaseAnonKey);
   const ALL_PERMS = SP.PERMS.map(p => p.id);
 
-  /* ---------- "Remember this computer" ----------
-     Remembered: the sign-in is kept in localStorage until the date below (60 days).
-     Not remembered: it lives in sessionStorage and ends when the browser closes. */
-  const REMEMBER_DAYS = 60, REM_KEY = "sp:remember_until";
+  /* ---------- Staying signed in ----------
+     The sign-in is always saved in this browser (localStorage), so every tab and window shares it
+     and it survives reloads, closed tabs and being offline.
+     Remembered (default): it stays until the date below (60 days after signing in).
+     Not remembered: a browser-session cookie marks it, and it is wiped on the first visit after
+     the browser has been fully closed. */
+  const REMEMBER_DAYS = 60, REM_KEY = "sp:remember_until", SESS_COOKIE = "sp_browser_session";
   const safe = st => { try { const t = "__sp"; st.setItem(t, "1"); st.removeItem(t); return st; } catch (e) { return null; } };
   const LS = safe(g.localStorage), SS = safe(g.sessionStorage);
   const memStore = {}; const MEM = { getItem: k => (k in memStore ? memStore[k] : null), setItem: (k, v) => (memStore[k] = String(v)), removeItem: k => delete memStore[k] };
+  const hasSessCookie = () => new RegExp("(?:^|;\\s*)" + SESS_COOKIE + "=1").test(document.cookie);
+  const setSessCookie = () => { try { document.cookie = SESS_COOKIE + "=1; path=/; SameSite=Lax" + (location.protocol === "https:" ? "; Secure" : ""); } catch (e) {} };
   const Remember = {
     until() { const v = LS && +LS.getItem(REM_KEY); return v || 0; },
     active() { return this.until() > Date.now(); },
     set(on) {
+      setSessCookie();
       if (!LS) return;
       if (on) LS.setItem(REM_KEY, String(Date.now() + REMEMBER_DAYS * 864e5)); else LS.removeItem(REM_KEY);
     },
-    storage() { return (this.active() ? LS : SS) || MEM; },
-    /* expired → wipe the saved sign-in so the next visit asks for password + 2FA again */
-    enforce(prefixTest) {
-      const u = this.until();
-      if (LS && u && u <= Date.now()) {
-        Object.keys(LS).filter(prefixTest).forEach(k => LS.removeItem(k));
-        LS.removeItem(REM_KEY);
+    storage() { return LS || SS || MEM; },
+    enforce(isAuthKey) {
+      if (!LS) return;
+      // move sign-ins saved by the older per-tab version into shared storage
+      if (SS) {
+        const old = Object.keys(SS).filter(isAuthKey);
+        if (old.length) { old.forEach(k => { if (LS.getItem(k) == null) LS.setItem(k, SS.getItem(k)); SS.removeItem(k); }); setSessCookie(); }
       }
+      const u = this.until();
+      const expired = u && u <= Date.now();
+      const browserWasClosed = !this.active() && !hasSessCookie();
+      if (expired || browserWasClosed) Object.keys(LS).filter(isAuthKey).forEach(k => LS.removeItem(k));
+      if (expired) LS.removeItem(REM_KEY);
+      setSessCookie();
     },
     adapter() { return { getItem: k => this.storage().getItem(k), setItem: (k, v) => this.storage().setItem(k, v), removeItem: k => { [LS, SS, MEM].forEach(st => st && st.removeItem(k)); } }; },
   };
