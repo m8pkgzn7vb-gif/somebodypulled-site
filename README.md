@@ -5,6 +5,7 @@ Horde guild on WoW Forever. Live at **https://somebodypulled.gg** (GitHub Pages)
 | Page | What it is |
 |---|---|
 | `index.html` | Public site. Every text box, list and card comes from the database. |
+| `privacy.html` | What the site collects and who sees it. |
 | `admin.html` | Officer Console: sign in, edit every section, Twitch stream, applications, accounts, ranks & permissions, settings. |
 
 ## How it fits together
@@ -28,6 +29,15 @@ Horde guild on WoW Forever. Live at **https://somebodypulled.gg** (GitHub Pages)
 - **Officer, Raid Leader and Recruiter** are starter ranks. Rename them, change their permissions, or create new ranks in Admin → Ranks & Permissions.
 - **New sign-ups** get the default rank, *Member (no access)*, until someone with "Manage accounts" assigns them a rank.
 - **Enforcement:** the database (row-level security in `supabase/schema.sql`) enforces every permission, not just the admin page.
+
+## Security
+
+- **Strict content security policy:** scripts only load from this site. The Supabase library is self-hosted in `js/vendor/` (pinned to 2.120.0) instead of coming from a CDN.
+- **Two-factor login:** Super Admins must use an authenticator app, and anyone who turns it on must use it. Both rules are enforced in the database.
+- **Anti-clickjacking:** the Officer Console refuses to run inside another site's frame.
+- **Application spam limits:** at most 15 applications per 10 minutes, and 2 per character per day.
+- **Optional bot check:** Cloudflare Turnstile protects sign-in, sign-up and password reset. Put the site key in `js/config.js` and the secret key in Supabase → Authentication → Attack Protection.
+- **Lost authenticator:** delete the factor in Supabase → Authentication → Users, then sign in and set it up again.
 
 ## Editing the code
 

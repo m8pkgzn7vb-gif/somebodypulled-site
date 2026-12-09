@@ -80,11 +80,21 @@ on conflict (key) do update set value = excluded.value;
 -- ---------------------------------------------------------------------
 -- Permission helpers
 -- ---------------------------------------------------------------------
+-- Two-factor: accounts that turned on an authenticator must use it (aal2);
+-- Super Admins must ALWAYS use two-factor before any admin power works.
+create or replace function public.mfa_ok(require_always boolean) returns boolean
+language sql stable security definer set search_path = public, auth as $$
+  select coalesce(auth.jwt()->>'aal', 'aal1') = 'aal2'
+      or (not require_always and not exists (
+            select 1 from auth.mfa_factors f where f.user_id = auth.uid() and f.status = 'verified'));
+$$;
+
 create or replace function public.has_perm(p text) returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (
     select 1 from profiles pr join roles r on r.id = pr.role_id
     where pr.id = auth.uid() and pr.active and (r.is_super or p = any(r.permissions))
+      and mfa_ok(r.is_super)
   );
 $$;
 
@@ -92,7 +102,7 @@ create or replace function public.is_super() returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (
     select 1 from profiles pr join roles r on r.id = pr.role_id
-    where pr.id = auth.uid() and pr.active and r.is_super
+    where pr.id = auth.uid() and pr.active and r.is_super and mfa_ok(true)
   );
 $$;
 
@@ -103,10 +113,12 @@ $$;
 
 -- What the logged-in user is allowed to do (used by the admin page)
 create or replace function public.my_access() returns jsonb
-language sql stable security definer set search_path = public as $$
+language sql stable security definer set search_path = public, auth as $$
   select jsonb_build_object(
     'id', pr.id, 'email', pr.email, 'display_name', pr.display_name, 'active', pr.active,
     'role', r.name, 'role_id', r.id, 'is_super', coalesce(r.is_super,false),
+    'aal', coalesce(auth.jwt()->>'aal','aal1'),
+    'has_mfa', exists (select 1 from auth.mfa_factors f where f.user_id = pr.id and f.status = 'verified'),
     'permissions', case when r.is_super then
         array['content.general','content.welcome','content.raids','content.join','content.about','content.accomplishments','content.roster','stream.manage','applications.view','users.manage','roles.manage','settings.manage']
       else coalesce(r.permissions,'{}') end)
@@ -216,6 +228,30 @@ end $$;
 drop trigger if exists stamp_content on public.site_content;
 create trigger stamp_content before insert or update on public.site_content
   for each row execute function public.stamp_content();
+
+-- ---------------------------------------------------------------------
+-- Applications: spam limits
+-- ---------------------------------------------------------------------
+create or replace function public.limit_applications() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare recent int; same int;
+begin
+  select count(*) into recent from applications where created_at > now() - interval '10 minutes';
+  if recent >= 15 then
+    raise exception 'Too many applications right now — please try again in a few minutes.';
+  end if;
+  select count(*) into same from applications
+    where lower(name) = lower(new.name) and created_at > now() - interval '1 day';
+  if same >= 2 then
+    raise exception 'We already received an application for this character today.';
+  end if;
+  new.status := 'new'; new.notes := null; new.created_at := now();
+  return new;
+end $$;
+
+drop trigger if exists limit_applications on public.applications;
+create trigger limit_applications before insert on public.applications
+  for each row execute function public.limit_applications();
 
 -- ---------------------------------------------------------------------
 -- Applications → Discord webhook (optional; set it in Admin → Settings)

@@ -29,7 +29,7 @@
     let client = null;
     async function sb() {
       if (client) return client;
-      if (!g.supabase) await loadScript("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js");
+      if (!g.supabase) await loadScript("js/vendor/supabase-2.120.0.min.js");
       client = g.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
         auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
       });
@@ -56,11 +56,11 @@
       /* ---- auth ---- */
       async session() { const c = await sb(); return (await c.auth.getSession()).data.session; },
       onAuth(cb) { sb().then(c => c.auth.onAuthStateChange((_e, s) => cb(s))); },
-      async signIn(email, password) { const c = await sb(); ok(await c.auth.signInWithPassword({ email, password })); },
-      async signUp(email, password, displayName) {
+      async signIn(email, password, captchaToken) { const c = await sb(); ok(await c.auth.signInWithPassword({ email, password, options: captchaToken ? { captchaToken } : undefined })); },
+      async signUp(email, password, displayName, captchaToken) {
         const c = await sb();
         const data = ok(await c.auth.signUp({ email, password, options: {
-          data: { display_name: displayName },
+          data: { display_name: displayName }, captchaToken,
           emailRedirectTo: location.origin + location.pathname } }));
         return { needsConfirm: !data.session };
       },
@@ -68,12 +68,25 @@
         const c = await sb();
         ok(await c.auth.signInWithOAuth({ provider: "discord", options: { redirectTo: location.origin + location.pathname } }));
       },
-      async resetPassword(email) {
+      async resetPassword(email, captchaToken) {
         const c = await sb();
-        ok(await c.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }));
+        ok(await c.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname, captchaToken }));
       },
       async updatePassword(pw) { const c = await sb(); ok(await c.auth.updateUser({ password: pw })); },
       async signOut() { const c = await sb(); await c.auth.signOut(); },
+      /* ---- two-factor (authenticator app) ---- */
+      mfaSupported: true,
+      async aal() { const c = await sb(); return ok(await c.auth.mfa.getAuthenticatorAssuranceLevel()); },
+      async mfaFactors() { const c = await sb(); const d = ok(await c.auth.mfa.listFactors()); return (d.totp || []).filter(f => f.status === "verified"); },
+      async mfaEnroll() {
+        const c = await sb();
+        const all = ok(await c.auth.mfa.listFactors()).all || [];
+        for (const f of all.filter(f => f.status !== "verified")) await c.auth.mfa.unenroll({ factorId: f.id });
+        const d = ok(await c.auth.mfa.enroll({ factorType: "totp", friendlyName: "Authenticator " + new Date().toISOString().slice(0, 16) }));
+        return { factorId: d.id, qr: d.totp.qr_code, secret: d.totp.secret };
+      },
+      async mfaVerify(factorId, code) { const c = await sb(); ok(await c.auth.mfa.challengeAndVerify({ factorId, code: String(code).replace(/\s/g, "") })); },
+      async mfaRemove(factorId) { const c = await sb(); ok(await c.auth.mfa.unenroll({ factorId })); },
       async access() {
         const c = await sb();
         const a = ok(await c.rpc("my_access"));
@@ -207,6 +220,12 @@
         return { needsConfirm: false };
       },
       async signInDiscord() { deny("Discord login works once the site is connected to Supabase."); },
+      mfaSupported: false,
+      async aal() { return { currentLevel: "aal1", nextLevel: "aal1" }; },
+      async mfaFactors() { return []; },
+      async mfaEnroll() { deny("Two-factor login works once the site is connected to Supabase."); },
+      async mfaVerify() { deny("Two-factor login works once the site is connected to Supabase."); },
+      async mfaRemove() { deny("Two-factor login works once the site is connected to Supabase."); },
       async resetPassword() { await wait(); },
       async updatePassword(pw) { const users = sget("users", []); const u = users.find(x => x.id === sget("session")); u.password = pw; sset("users", users); },
       async signOut() { sset("session", null); fire(); },
