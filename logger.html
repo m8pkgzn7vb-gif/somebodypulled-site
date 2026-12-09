@@ -3,17 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex">
 <title>Raid Logger · Somebody Pulled</title>
 <link rel="icon" href="crest_icon.png">
+<link rel="manifest" href="logger.webmanifest">
+<meta name="theme-color" content="#1d0806">
+<link rel="apple-touch-icon" href="logger-icon-192.png">
 <link rel="stylesheet" href="css/site.css?v=b0f2b2eac3">
-<link rel="stylesheet" href="css/raid.css?v=eb9f476e05">
+<link rel="stylesheet" href="css/raid.css?v=5e250343a2">
 </head>
 <body class="raidpage">
 <div class="rp-wrap">
   <header class="rp-head"><a href="./"><img src="crest_icon.png" alt=""></a><div><h1 class="gold-text">Raid Logger</h1><p>Sends your raid to the guild's live map</p></div></header>
+
+  <div class="rp-card" id="installCard">
+    <h2>Install the Raid Logger app</h2>
+    <p id="installText">Install it once and it opens in its own window, with an icon on your desktop and taskbar. It updates itself whenever the site does. No download file and nothing to unblock.</p>
+    <div class="rp-row"><button class="btn primary" id="installBtn" hidden>Install Raid Logger</button><span class="muted" id="installHint"></span></div>
+  </div>
 
   <div class="rp-card" id="unsupported" hidden>
     <h2>This browser can't read your log folder</h2>
@@ -61,7 +70,7 @@
 <script src="js/config.js?v=ed4a872223"></script>
 <script src="js/vendor/supabase-2.120.0.min.js?v=54aa9c3d83"></script>
 <script src="js/raidparse.js?v=e3034c662f"></script>
-<script src="js/logger.js?v=977999156b"></script>
+<script src="js/logger.js?v=551dee42f7"></script>
 <script src="js/update-check.js?v=b765db9277"></script>
 </body>
 </html>

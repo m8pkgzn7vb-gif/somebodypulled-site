@@ -844,7 +844,14 @@ async function pgRaids() {
   const fmt = d => d ? new Date(d).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "—";
   page.innerHTML = `
     <div class="panelbox"><h2>Live raid map</h2><p class="help">During a raid, one raider runs the Raid Logger on their gaming PC and everyone else watches the live map: raiders, bosses and the loot that drops.</p>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn primary" href="live.html" target="_blank" rel="noopener">Open live map ↗</a><a class="btn" href="logger.html" target="_blank" rel="noopener">Open Raid Logger ↗</a></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn primary" href="live.html" target="_blank" rel="noopener">Open live map ↗</a></div></div>
+    <div class="panelbox"><h2>Raid Logger app</h2><p class="help">For the raider who sends the raid: install the Raid Logger on your <b>gaming PC</b> in <b>Chrome or Edge</b> (Windows). It installs straight from the browser as an app with its own window and desktop icon, and updates itself; there's no .exe to download or unblock.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><a class="btn primary" href="logger.html#install" target="_blank" rel="noopener">⬇ Download Raid Logger</a><a class="btn" href="logger.html" target="_blank" rel="noopener">Open in browser instead</a></div>
+      <ol class="help" style="margin:10px 0 0 18px;padding:0">
+        <li>Click <b>Download Raid Logger</b>, then <b>Install Raid Logger</b> on the page that opens.</li>
+        <li>Open <b>Raid Logger</b> from your desktop or taskbar and choose your WoW Forever <b>Logs</b> folder.</li>
+        <li>Pair it below with the logger ID and code it shows.</li>
+        <li>In game: tick <b>System → Network → Advanced Combat Logging</b>, then type <code>/combatlog</code> and <code>/chatlog</code>.</li></ol></div>
     <div class="panelbox"><h2>Add a logger</h2><p class="help">On the gaming PC, open the Raid Logger (Chrome or Edge). It shows a <b>Logger ID</b> and a <b>code</b> that changes every few minutes. Enter both here to pair it with your account for 12 hours.</p>
       <form id="pairForm" class="fgrid"><label class="field w2"><span>Logger ID</span><input class="inp" id="pairId" placeholder="LG-XXXXXX" autocomplete="off" spellcheck="false" autocapitalize="characters"></label>
         <label class="field w2"><span>Code</span><input class="inp" id="pairCode" placeholder="6 letters / numbers" maxlength="6" autocomplete="off" spellcheck="false" autocapitalize="characters"></label>

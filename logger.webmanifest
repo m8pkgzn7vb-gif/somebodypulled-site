@@ -1,0 +1,16 @@
+{
+  "name": "Somebody Pulled · Raid Logger",
+  "short_name": "Raid Logger",
+  "description": "Sends your raid to the Somebody Pulled live raid map.",
+  "id": "/logger.html",
+  "start_url": "/logger.html",
+  "scope": "/logger.html",
+  "display": "standalone",
+  "background_color": "#0d0403",
+  "theme_color": "#1d0806",
+  "icons": [
+    { "src": "logger-icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "crest_512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "logger-icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

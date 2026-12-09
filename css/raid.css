@@ -19,6 +19,7 @@ body.raidpage{min-height:100vh}
 .rp-stats b.live{color:#7be07b}
 .btn.danger{background:#5a1010;border-color:#c0392b}
 .btn:disabled{opacity:.4;cursor:not-allowed;box-shadow:none}
+.rp-card.glow{border-color:var(--gold);box-shadow:0 0 0 2px rgba(217,169,87,.35),0 12px 32px rgba(0,0,0,.35)}
 .warn{color:#f5c26b}
 .msg.err{background:rgba(160,20,20,.25);border:1px solid #c0392b;border-radius:6px;padding:8px 12px;margin-top:10px}
 .checks{list-style:none;padding:0;margin:8px 0}.checks li{padding:5px 0 5px 26px;position:relative}

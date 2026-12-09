@@ -9,6 +9,26 @@
   const toast = (m, ms = 3500) => { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), ms); };
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+  /* ---------- install as an app (Chrome / Edge) ---------- */
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw-logger.js", { scope: "./logger.html" }).catch(() => {});
+  let installEvt = null;
+  if (standalone) { $("#installCard").hidden = true; }
+  else {
+    const isEdge = /Edg\//.test(navigator.userAgent), isChromium = !!window.chrome;
+    $("#installHint").textContent = !isChromium ? "Open this page in Chrome or Edge on your gaming PC to install it."
+      : isEdge ? "If no button appears: ⋯ menu → Apps → Install this site as an app."
+      : "If no button appears: ⋮ menu → Cast, save and share → Install page as app.";
+    window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; $("#installBtn").hidden = false; $("#installHint").textContent = ""; });
+    $("#installBtn").addEventListener("click", async () => {
+      if (!installEvt) return; installEvt.prompt();
+      const r = await installEvt.userChoice; installEvt = null; $("#installBtn").hidden = true;
+      if (r.outcome === "accepted") $("#installText").textContent = "Installed. Open “Raid Logger” from your desktop, Start menu or taskbar.";
+    });
+    window.addEventListener("appinstalled", () => { $("#installText").textContent = "Installed. Open “Raid Logger” from your desktop, Start menu or taskbar."; $("#installBtn").hidden = true; });
+    if (location.hash === "#install") $("#installCard").classList.add("glow");
+  }
+
   if (!("showDirectoryPicker" in window)) { $("#unsupported").hidden = false; $("#folderCard").hidden = true; $("#runCard").hidden = true; }
   if (!cfg.supabaseUrl) { $("#pairState").textContent = "The site isn't connected to its database (demo mode), so pairing is off."; }
   const sb = cfg.supabaseUrl ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
