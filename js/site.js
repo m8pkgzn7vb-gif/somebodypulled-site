@@ -240,8 +240,8 @@ $("#applyForm").addEventListener("submit", async e => {
     const sess = await SPStore.session();
     if (sess && sess.user) {
       const md = sess.user.user_metadata || {};
-      const name = (md.custom_claims && md.custom_claims.global_name) || md.display_name || md.full_name || md.name || "";
-      const av = /^https:\/\/cdn\.discordapp\.com\//.test(md.avatar_url || "") ? `<img class="av" src="${esc(md.avatar_url)}" alt="">` : "";
+      const name = (md.custom_claims && md.custom_claims.global_name) || md.display_name || md.nickname || md.full_name || md.name || "";
+      const av = /^https:\/\/(cdn\.discordapp\.com|static-cdn\.jtvnw\.net)\//.test(md.avatar_url || "") ? `<img class="av" src="${esc(md.avatar_url)}" alt="">` : "";
       $("#memberBtn").innerHTML = `${av}My Account`; $("#memberBtn").title = name ? "Signed in as " + name : "Signed in";
       $("#footerLogin").textContent = name ? "My Account (" + name + ")" : "My Account";
     }

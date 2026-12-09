@@ -17,6 +17,8 @@ body.admin main{max-width:none;padding:0}
 .field small{color:var(--muted);font-size:14px;font-style:italic}
 .btn.block{display:block;text-align:center;width:100%;box-sizing:border-box;padding:12px}
 .btn.discord{background:#5865f2;border-color:#7f89f7;color:#fff}
+.btn.twitch{background:#9146ff;border-color:#a970ff;color:#fff}
+#discordWrap .btn.block+.btn.block{margin-top:8px}
 .btn.ghost{background:transparent}
 .btn.danger{border-color:#7a2a22;color:#f0a79c;background:linear-gradient(180deg,#2a0a07,#170504)}
 .btn.sm{padding:6px 10px;font-size:11px}
@@ -89,6 +91,7 @@ body.admin main{max-width:none;padding:0}
 .prov{font:700 10px system-ui,sans-serif;padding:3px 7px;border-radius:4px;letter-spacing:.04em}
 .prov.email{background:#2a1a10;color:var(--gold);border:1px solid var(--line)}
 .prov.discord{background:#5865f2;color:#fff}
+.prov.twitch{background:#9146ff;color:#fff;text-decoration:none}
 .you{font:700 9px Cinzel,serif;letter-spacing:.14em;color:var(--red-hi);margin-left:6px}
 
 /* ranks */

@@ -134,6 +134,7 @@
     auth: {
       allowSignup: true,
       discordLogin: false,
+      twitchLogin: false,
       signupNote: "Officers & admins: an email account (with a password) is required for officer ranks.",
     },
   };

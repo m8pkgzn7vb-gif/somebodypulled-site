@@ -46,7 +46,7 @@ function captchaToken(form) {
 }
 function resetCaptcha(form) { const el = form && form.querySelector("[data-captcha]"); if (el && el.dataset.wid && window.turnstile) window.turnstile.reset(el.dataset.wid); }
 
-const avatar = (url, name, size = 26) => url && /^https:\/\/cdn\.discordapp\.com\//.test(url)
+const avatar = (url, name, size = 26) => url && /^https:\/\/(cdn\.discordapp\.com|static-cdn\.jtvnw\.net)\//.test(url)
   ? `<img src="${esc(url)}" alt="" width="${size}" height="${size}" style="border-radius:50%;vertical-align:middle;margin-right:8px;border:1px solid var(--gold-lo)">`
   : "";
 const fmtDate = d => d ? new Date(d).toLocaleString([], { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : "—";
@@ -60,9 +60,13 @@ function setAuthMode(m) {
   $('[data-mode="login"]').classList.toggle("hide", m === "login");
   $("#signupLink").classList.toggle("hide", m === "signup" || !(C && C.auth.allowSignup));
   $('[data-mode="forgot"]').classList.toggle("hide", m === "forgot" || m === "reset");
-  $("#discordWrap").classList.toggle("hide", !(C && C.auth.discordLogin) || m === "forgot" || m === "reset");
+  const dOn = !!(C && C.auth.discordLogin), tOn = !!(C && C.auth.twitchLogin);
+  $("#discordWrap").classList.toggle("hide", !(dOn || tOn) || m === "forgot" || m === "reset");
+  $("#discordLogin").classList.toggle("hide", !dOn); $("#twitchLogin").classList.toggle("hide", !tOn);
   $("#discordLabel").textContent = m === "signup" ? "Join with Discord" : "Sign in with Discord";
-  $("#discordNote").textContent = m === "signup" ? "Guild members: one click — your Discord becomes your member account." : "Guild members: sign in with your Discord account.";
+  $("#twitchLabel").textContent = m === "signup" ? "Join with Twitch" : "Sign in with Twitch";
+  const via = [dOn && "Discord", tOn && "Twitch"].filter(Boolean).join(" or ");
+  $("#discordNote").textContent = m === "signup" ? `Guild members: one click — your ${via} becomes your member account.` : `Guild members: sign in with your ${via} account.`;
   $("#orLabel").textContent = m === "signup" ? "OR CREATE AN EMAIL ACCOUNT" : "OR USE EMAIL / USERNAME";
   $("#authTitle").textContent = { login: "Member Login", signup: "Create Account", forgot: "Reset Password", reset: "Set New Password" }[m];
   $("#authSub").textContent = { login: "Sign in to your guild account", signup: "Join the guild site", forgot: "We'll email you a reset link", reset: "Choose a new password" }[m];
@@ -94,7 +98,7 @@ $("#resetForm").addEventListener("submit", e => { e.preventDefault(); const f = 
     if (f.get("password") !== f.get("password2")) throw new Error("The passwords don't match");
     await S.updatePassword(f.get("password")); history.replaceState(null, "", location.pathname); toast("Password updated"); await enter();
   }); });
-$("#discordLogin").addEventListener("click", async () => { try { window.SPRemember.set($("#rememberMe").checked); markFreshAuth(); await S.signInDiscord(); } catch (e) { msg($("#authMsg"), "err", e.message); } });
+["discord", "twitch"].forEach(pv => $("#" + pv + "Login").addEventListener("click", async () => { try { window.SPRemember.set($("#rememberMe").checked); markFreshAuth(); await S.signInWith(pv); } catch (e) { msg($("#authMsg"), "err", e.message); } }));
 $("#signOut").addEventListener("click", async () => { if (dirty && !confirmLeave()) return; await S.signOut(); window.SPRemember.set(false); ACC = null; showAuth(); });
 $("#resetDemo").addEventListener("click", async e => { e.preventDefault(); S.resetDemo(); location.reload(); });
 
@@ -309,7 +313,7 @@ async function pgDashboard() {
             <a href="./#roster" target="_blank"><span>⚑ Roster & Raid Teams</span><small>See who's in which raid team</small></a>
             <a href="./#raids" target="_blank"><span>☠ Raid Schedule</span><small>Raid nights and progression</small></a>
             <a href="./#accomplishments" target="_blank"><span>♛ Accomplishments</span><small>Kills, firsts and blunders</small></a>
-            <a data-go="me"><span>✎ My Account</span><small>Name, Discord, password, two-factor</small></a>
+            <a data-go="me"><span>✎ My Account</span><small>Name, Discord, Twitch, password, two-factor</small></a>
           </div>
           ${ACC.has_password === false ? `<p class="help" style="margin:14px 0 0">Becoming an officer? Officer and admin ranks need an email account with a password — add one under <a data-go="me" style="cursor:pointer">My Account</a>.</p>` : ""}
         </div>`}
@@ -644,8 +648,8 @@ async function pgAccounts() {
   const signup = location.origin + location.pathname.replace(/[^/]*$/, "") + "admin.html";
   const draw = () => {
     page.innerHTML = `
-      <div class="panelbox"><h2>Adding people</h2><p class="help" style="margin:0">Members can join with one click using <b>Join with Discord</b> on ${esc(signup)}.
-        Officers and admins should create an <b>email account</b> (or add a password to their Discord account) — officer and admin ranks require one.
+      <div class="panelbox"><h2>Adding people</h2><p class="help" style="margin:0">Members can join with one click using <b>Join with Discord</b> or <b>Join with Twitch</b> on ${esc(signup)}.
+        Officers and admins should create an <b>email account</b> (or add a password to their Discord/Twitch account) — officer and admin ranks require one.
         New accounts start as <b>${esc((roles.find(r => r.is_default) || {}).name || "the default rank")}</b>; give them a rank here.
         ${C && C.auth && !C.auth.allowSignup ? "<br><b>Note:</b> sign-ups are currently turned off in Settings." : ""}</p></div>
       <div class="panelbox"><h2>Accounts (${users.length})</h2>
@@ -653,9 +657,10 @@ async function pgAccounts() {
       ${users.map(u => {
         const r = roles.find(x => x.id === u.role_id); const lockSuper = r && r.is_super && !ACC.is_super;
         return `<tr data-id="${esc(u.id)}">
-          <td class="who-cell"><b>${avatar(u.avatar_url, u.display_name)}${esc(u.display_name || "—")}</b>${u.id === ACC.id ? '<span class="you">YOU</span>' : ""}<small>${u.username ? "@" + esc(u.username) + " · " : ""}${esc(u.email || "")}</small></td>
+          <td class="who-cell"><b>${avatar(u.avatar_url || u.twitch_avatar_url, u.display_name)}${esc(u.display_name || "—")}</b>${u.id === ACC.id ? '<span class="you">YOU</span>' : ""}<small>${u.username ? "@" + esc(u.username) + " · " : ""}${esc(u.email || "")}</small></td>
           <td>${u.has_password ? '<span class="prov email">Email + password</span> ' : ""}${u.provider === "discord" || u.discord_name || u.discord_id
-              ? `<span class="prov discord" title="${esc(u.discord_name || "")}">Discord${u.discord_name ? ": " + esc(u.discord_name) : ""}</span>` : ""}
+              ? `<span class="prov discord" title="${esc(u.discord_name || "")}">Discord${u.discord_name ? ": " + esc(u.discord_name) : ""}</span> ` : ""}${u.twitch_login
+              ? `<a class="prov twitch" href="https://www.twitch.tv/${esc(u.twitch_login)}" target="_blank" rel="noopener" title="Open Twitch channel">Twitch: ${esc(u.twitch_name || u.twitch_login)}</a>` : ""}
               ${u.has_password ? "" : '<small class="muted" style="display:block;font-size:13px">Member ranks only</small>'}</td>
           <td><select class="inp" data-role ${lockSuper ? "disabled" : ""}>
             <option value="">— No rank —</option>
@@ -739,10 +744,11 @@ async function pgSettings() {
   const fields = [
     { key: "allowSignup", label: "Allow new account sign-ups", type: "bool", w: 3 },
     { key: "discordLogin", label: "Show “Sign in with Discord”", type: "bool", w: 3 },
+    { key: "twitchLogin", label: "Show “Sign in with Twitch”", type: "bool", w: 3 },
     { key: "signupNote", label: "Note shown on the sign-up form", type: "text" },
   ];
   $("#page").innerHTML = `
-    <div class="panelbox"><h2>Sign-in options</h2><p class="help">Controls how people sign in. Discord sign-in also needs the Discord provider switched on in Supabase (Authentication → Providers).</p>
+    <div class="panelbox"><h2>Sign-in options</h2><p class="help">Controls how people sign in. Discord and Twitch sign-in each also need their provider switched on in Supabase (Authentication → Providers).</p>
       <div class="fgrid" id="form"></div>
       <div class="savebar" style="position:static;padding:0"><button class="btn primary" id="save2">Save sign-in options</button></div></div>
     <div class="panelbox"><h2>Applications → Discord</h2><p class="help">Paste a Discord webhook URL and every new application is posted to that channel. In Discord: channel settings → Integrations → Webhooks → New Webhook → Copy URL. Kept private — only people with Settings access can see it.</p>
@@ -772,12 +778,13 @@ async function pgMe() {
       <p class="help">Rank: <span class="rank-pill ${ACC.is_super ? "super" : ""}">${esc(ACC.role || "No rank")}</span></p>
       <div style="display:flex;justify-content:flex-end"><button class="btn" id="saveName">Save name</button></div></div>
     <div class="panelbox"><h2>${ACC.has_password === false ? "Set a password" : "Change password"}</h2>
-      ${ACC.has_password === false ? `<p class="help">Your account signs in with Discord. Adding a password lets you also sign in with your email or username — and it's required before you can be given an officer or admin rank.</p>` : ""}
+      ${ACC.has_password === false ? `<p class="help">Your account signs in with ${ACC.twitch_linked && !ACC.discord_linked ? "Twitch" : "Discord"}. Adding a password lets you also sign in with your email or username — and it's required before you can be given an officer or admin rank.</p>` : ""}
       <div class="fgrid"><label class="field w3"><span>New password</span><input class="inp" id="pw1" type="password" minlength="8" autocomplete="new-password"></label>
       <label class="field w3"><span>Repeat</span><input class="inp" id="pw2" type="password" minlength="8" autocomplete="new-password"></label></div>
       <div style="display:flex;justify-content:flex-end"><button class="btn" id="savePw">Update password</button></div></div>
     <div class="panelbox"><h2>This computer</h2><div id="rememberBox"></div></div>
     <div class="panelbox"><h2>Discord</h2><p class="help">Link your Discord so you can sign in with one click and your Discord name and avatar show on your account.</p><div id="discordBox"></div></div>
+    <div class="panelbox"><h2>Twitch</h2><p class="help">Link your Twitch so you can sign in with one click and your channel shows on your member profile.</p><div id="twitchBox"></div></div>
     <div class="panelbox"><h2>Two-factor login</h2><p class="help">Adds a 6-digit code from your phone at sign-in, so a stolen password alone can't get in.</p><div id="mfaBox"></div></div>`;
   const rbox = $("#rememberBox");
   const until = window.SPRemember.until();
@@ -787,25 +794,28 @@ async function pgMe() {
     : `<p style="margin:0" class="muted">Not remembered — you stay signed in across tabs until you fully close the browser. Leave “Keep me signed in on this computer for 60 days” ticked next time you sign in to stay signed in.</p>`;
   const fp = $("#forgetPc");
   fp && fp.addEventListener("click", async () => { window.SPRemember.set(false); await S.signOut(); ACC = null; showAuth(); toast("This computer has been forgotten"); });
-  const dbox = $("#discordBox");
-  const drawDiscord = async () => {
-    if (!S.discordSupported) { dbox.innerHTML = `<p class="muted" style="margin:0">Available once the site is connected to the database (not in demo mode).</p>`; return; }
-    if (ACC.discord_linked) {
+  const drawSocial = async pv => {
+    const box = $("#" + pv + "Box"), Nice = pv === "twitch" ? "Twitch" : "Discord";
+    if (!S.socialSupported) { box.innerHTML = `<p class="muted" style="margin:0">Available once the site is connected to the database (not in demo mode).</p>`; return; }
+    const linked = pv === "twitch" ? ACC.twitch_linked : ACC.discord_linked;
+    if (linked) {
       const ids = await S.identities().catch(() => []);
-      dbox.innerHTML = `<p style="margin:0 0 10px">${avatar(ACC.avatar_url, "", 34)}<span class="prov discord">Linked</span> <b>${esc(ACC.discord_name || "Discord account")}</b></p>
-        ${ids.length > 1 ? `<button class="btn sm danger" id="dcUnlink">Unlink Discord</button>` : `<p class="help" style="margin:0">Discord is this account's only sign-in method, so it can't be unlinked.</p>`}`;
-      const b = $("#dcUnlink");
+      const name = pv === "twitch" ? (ACC.twitch_name || ACC.twitch_login) : ACC.discord_name;
+      const extra = pv === "twitch" && ACC.twitch_login ? ` · <a href="https://www.twitch.tv/${esc(ACC.twitch_login)}" target="_blank" rel="noopener">twitch.tv/${esc(ACC.twitch_login)}</a>` : "";
+      box.innerHTML = `<p style="margin:0 0 10px">${avatar(pv === "twitch" ? ACC.twitch_avatar_url : ACC.avatar_url, "", 34)}<span class="prov ${pv}">Linked</span> <b>${esc(name || Nice + " account")}</b>${extra}</p>
+        ${ids.length > 1 ? `<button class="btn sm danger" data-unlink>Unlink ${Nice}</button>` : `<p class="help" style="margin:0">${Nice} is this account's only sign-in method, so it can't be unlinked.</p>`}`;
+      const b = $("[data-unlink]", box);
       b && b.addEventListener("click", async () => {
         if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = "Click again to unlink"; return; }
-        try { await S.unlinkDiscord(); ACC = await S.access(); buildNav(); toast("Discord unlinked"); drawDiscord(); } catch (e) { toast(e.message, 5000); } });
-    } else if (C && C.auth && C.auth.discordLogin) {
-      dbox.innerHTML = `<button class="btn discord" id="dcLink">Link Discord account</button>`;
-      $("#dcLink").addEventListener("click", async () => { try { await S.linkDiscord(); } catch (e) { toast(e.message, 5000); } });
+        try { await S.unlink(pv); ACC = await S.access(); buildNav(); toast(Nice + " unlinked"); drawSocial(pv); } catch (e) { toast(e.message, 5000); } });
+    } else if (C && C.auth && C.auth[pv + "Login"]) {
+      box.innerHTML = `<button class="btn ${pv}" data-link>Link ${Nice} account</button>`;
+      $("[data-link]", box).addEventListener("click", async () => { try { await S.link(pv); } catch (e) { toast(e.message, 5000); } });
     } else {
-      dbox.innerHTML = `<p class="muted" style="margin:0">Discord sign-in isn't switched on yet. A Super Admin can turn it on in Settings once the Discord app is connected.</p>`;
+      box.innerHTML = `<p class="muted" style="margin:0">${Nice} sign-in isn't switched on yet. A Super Admin can turn it on in Settings once the ${Nice} app is connected.</p>`;
     }
   };
-  drawDiscord().catch(e => (dbox.innerHTML = `<div class="msg err">${esc(e.message)}</div>`));
+  ["discord", "twitch"].forEach(pv => drawSocial(pv).catch(e => ($("#" + pv + "Box").innerHTML = `<div class="msg err">${esc(e.message)}</div>`)));
   const box = $("#mfaBox");
   const drawMfa = async () => {
     if (!S.mfaSupported) { box.innerHTML = `<p class="muted" style="margin:0">Available once the site is connected to the database (not in demo mode).</p>`; return; }

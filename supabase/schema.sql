@@ -72,6 +72,12 @@ alter table public.profiles add column if not exists discord_id   text;
 alter table public.profiles add column if not exists discord_name text;
 alter table public.profiles add column if not exists avatar_url   text;
 
+-- Linked Twitch account (filled in by the server when someone signs in with / links Twitch)
+alter table public.profiles add column if not exists twitch_id         text;
+alter table public.profiles add column if not exists twitch_login      text;
+alter table public.profiles add column if not exists twitch_name       text;
+alter table public.profiles add column if not exists twitch_avatar_url text;
+
 -- Failed username sign-ins (for lockout); no policies = only server functions can touch it
 create table if not exists public.login_attempts (
   username text not null,
@@ -145,6 +151,7 @@ language sql stable security definer set search_path = public, auth as $$
   select jsonb_build_object(
     'id', pr.id, 'email', pr.email, 'username', pr.username, 'display_name', pr.display_name, 'active', pr.active,
     'discord_name', pr.discord_name, 'avatar_url', pr.avatar_url, 'discord_linked', pr.discord_id is not null,
+    'twitch_name', pr.twitch_name, 'twitch_login', pr.twitch_login, 'twitch_avatar_url', pr.twitch_avatar_url, 'twitch_linked', pr.twitch_id is not null,
     'role', r.name, 'role_id', r.id, 'is_super', coalesce(r.is_super,false),
     'aal', coalesce(auth.jwt()->>'aal','aal1'),
     'has_mfa', exists (select 1 from auth.mfa_factors f where f.user_id = pr.id and f.status = 'verified'),
@@ -168,6 +175,7 @@ declare
 begin
   uname := nullif(trim(coalesce(new.raw_user_meta_data->>'username',
                                  new.raw_user_meta_data->'custom_claims'->>'global_name',
+                                 new.raw_user_meta_data->>'slug',
                                  new.raw_user_meta_data->>'name')), '');
   uname := regexp_replace(coalesce(uname, ''), '[^A-Za-z0-9_.-]', '', 'g');
   uname := nullif(left(uname, 20), '');
@@ -184,6 +192,7 @@ begin
   insert into profiles (id, email, username, display_name, provider, role_id)
   values (new.id, new.email, uname,
           left(coalesce(new.raw_user_meta_data->>'display_name', new.raw_user_meta_data->'custom_claims'->>'global_name',
+                        new.raw_user_meta_data->>'nickname',
                         new.raw_user_meta_data->>'full_name',
                         new.raw_user_meta_data->>'name', split_part(new.email,'@',1)), 40),
           coalesce(new.raw_app_meta_data->>'provider','email'),
@@ -256,6 +265,7 @@ begin
   new.id := old.id; new.email := old.email; new.provider := old.provider; new.created_at := old.created_at;
   if auth.uid() is not null then   -- browser request: Discord details only come from Discord itself
     new.discord_id := old.discord_id; new.discord_name := old.discord_name; new.avatar_url := old.avatar_url;
+    new.twitch_id := old.twitch_id; new.twitch_login := old.twitch_login; new.twitch_name := old.twitch_name; new.twitch_avatar_url := old.twitch_avatar_url;
   end if;
 
   if new.role_id is distinct from old.role_id or new.active is distinct from old.active then
@@ -287,16 +297,29 @@ drop trigger if exists guard_profile on public.profiles;
 create trigger guard_profile before update on public.profiles
   for each row execute function public.guard_profile();
 
--- Keep the Discord name / avatar on the profile in sync with the linked Discord identity
+-- Keep the Discord / Twitch details on the profile in sync with the linked identities
 create or replace function public.sync_discord_identity() returns trigger
 language plpgsql security definer set search_path = public as $$
-declare d jsonb;
+declare d jsonb; tl text;
 begin
   if tg_op = 'DELETE' then
     if old.provider = 'discord' then
       update profiles set discord_id = null, discord_name = null, avatar_url = null where id = old.user_id;
+    elsif old.provider = 'twitch' then
+      update profiles set twitch_id = null, twitch_login = null, twitch_name = null, twitch_avatar_url = null where id = old.user_id;
     end if;
     return old;
+  end if;
+  if new.provider = 'twitch' then
+    d := new.identity_data;
+    tl := lower(coalesce(d->>'slug', d->>'preferred_username', d->>'name', d->>'full_name'));
+    update profiles set
+      twitch_id         = new.provider_id,
+      twitch_login      = case when tl ~ '^[a-z0-9_]{3,25}$' then tl end,
+      twitch_name       = left(coalesce(d->>'nickname', d->>'full_name', d->>'name'), 40),
+      twitch_avatar_url = case when coalesce(d->>'avatar_url', d->>'picture') ~ '^https://static-cdn\.jtvnw\.net/'
+                               then coalesce(d->>'avatar_url', d->>'picture') end
+    where id = new.user_id;
   end if;
   if new.provider = 'discord' then
     d := new.identity_data;

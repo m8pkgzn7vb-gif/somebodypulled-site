@@ -49,6 +49,8 @@
   };
   g.SPRemember = { days: REMEMBER_DAYS, until: () => Remember.until(), active: () => Remember.active(), set: on => Remember.set(on) };
 
+  const OAUTH_SCOPES = { discord: "identify email", twitch: "user:read:email" };
+
   function loadScript(src) {
     return new Promise((res, rej) => {
       const s = document.createElement("script");
@@ -119,23 +121,28 @@
           emailRedirectTo: location.origin + location.pathname } }));
         return { needsConfirm: !data.session };
       },
-      async signInDiscord() {
+      /* Social sign-in: "discord" or "twitch" */
+      async signInWith(provider) {
         const c = await sb();
-        ok(await c.auth.signInWithOAuth({ provider: "discord", options: { redirectTo: location.origin + location.pathname, scopes: "identify email" } }));
+        ok(await c.auth.signInWithOAuth({ provider, options: { redirectTo: location.origin + location.pathname, scopes: OAUTH_SCOPES[provider] } }));
       },
-      discordSupported: true,
+      async signInDiscord() { return this.signInWith("discord"); },
+      socialSupported: true, discordSupported: true,
       async identities() { const c = await sb(); const r = await c.auth.getUserIdentities(); return (r.data && r.data.identities) || []; },
-      async linkDiscord() {
+      async link(provider) {
         const c = await sb();
-        ok(await c.auth.linkIdentity({ provider: "discord", options: { redirectTo: location.origin + location.pathname, scopes: "identify email" } }));
+        ok(await c.auth.linkIdentity({ provider, options: { redirectTo: location.origin + location.pathname, scopes: OAUTH_SCOPES[provider] } }));
       },
-      async unlinkDiscord() {
+      async unlink(provider) {
         const c = await sb();
         const ids = await this.identities();
-        if (ids.length < 2) throw new Error("Discord is this account's only way to sign in, so it can't be unlinked. Add a password first.");
-        const d = ids.find(i => i.provider === "discord"); if (!d) return;
+        const nice = provider === "twitch" ? "Twitch" : "Discord";
+        if (ids.length < 2) throw new Error(nice + " is this account's only way to sign in, so it can't be unlinked. Add a password or link another account first.");
+        const d = ids.find(i => i.provider === provider); if (!d) return;
         ok(await c.auth.unlinkIdentity(d));
       },
+      async linkDiscord() { return this.link("discord"); },
+      async unlinkDiscord() { return this.unlink("discord"); },
       async resetPassword(email, captchaToken) {
         const c = await sb();
         ok(await c.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname, captchaToken }));
@@ -205,7 +212,7 @@
 
   /* =================== DEMO (this browser only) =================== */
   function demoStore() {
-    const K = "spdemo4:";
+    const K = "spdemo5:";
     const get = (k, d) => { try { const v = localStorage.getItem(K + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
     const set = (k, v) => { try { localStorage.setItem(K + k, JSON.stringify(v)); } catch (e) {} };
     const uid = () => Math.random().toString(36).slice(2, 10);
@@ -245,7 +252,7 @@
       sset("roles", roles);
       sset("users", [
         { id: "demo-super", email: "admin@demo.gg", username: "guildmaster", password: "demo", display_name: "Guild Master", provider: "email", role_id: superR.id, active: true, created_at: new Date(now - 864e5 * 30).toISOString() },
-        { id: uid(), email: "officer@demo.gg", username: "raidleaderbob", password: "demo", display_name: "Raidleaderbob", discord_name: "Bob the Raid Leader", provider: "discord", role_id: rl.id, active: true, created_at: new Date(now - 864e5 * 12).toISOString() },
+        { id: uid(), email: "officer@demo.gg", username: "raidleaderbob", password: "demo", display_name: "Raidleaderbob", discord_name: "Bob the Raid Leader", twitch_name: "BobRaids", twitch_login: "bobraids", provider: "discord", role_id: rl.id, active: true, created_at: new Date(now - 864e5 * 12).toISOString() },
         { id: uid(), email: "healer@demo.gg", username: "holyheals", password: "demo", display_name: "Holyheals", provider: "email", role_id: off.id, active: true, created_at: new Date(now - 864e5 * 6).toISOString() },
         { id: uid(), email: "discordfan@demo.gg", username: "discordfan", password: null, display_name: "Discordfan", discord_name: "Discord Fan", provider: "discord", role_id: mem0.id, active: true, created_at: new Date(now - 36e5).toISOString() },
         { id: uid(), email: "newbie@demo.gg", username: "pullsalot", password: "demo", display_name: "Pullsalot", provider: "email", role_id: mem0.id, active: true, created_at: new Date(now - 864e5).toISOString() },
@@ -300,11 +307,14 @@
         users.push(u); sset("users", users); setSess(u.id); fire();
         return { needsConfirm: false };
       },
-      async signInDiscord() { deny("Discord login works once the site is connected to Supabase."); },
-      discordSupported: false,
+      async signInWith(p) { deny((p === "twitch" ? "Twitch" : "Discord") + " login works once the site is connected to Supabase."); },
+      async signInDiscord() { return this.signInWith("discord"); },
+      socialSupported: false, discordSupported: false,
       async identities() { return []; },
-      async linkDiscord() { deny("Discord linking works once the site is connected to Supabase."); },
-      async unlinkDiscord() { deny("Discord linking works once the site is connected to Supabase."); },
+      async link(p) { deny((p === "twitch" ? "Twitch" : "Discord") + " linking works once the site is connected to Supabase."); },
+      async unlink(p) { return this.link(p); },
+      async linkDiscord() { return this.link("discord"); },
+      async unlinkDiscord() { return this.link("discord"); },
       mfaSupported: false,
       async aal() { return { currentLevel: "aal1", nextLevel: "aal1" }; },
       async mfaFactors() { return []; },
@@ -317,7 +327,8 @@
       async access() {
         const u = me(); if (!u) return null; const r = roleOf(u);
         return { id: u.id, email: u.email, username: u.username || null, display_name: u.display_name, active: u.active,
-                 discord_name: u.discord_name || null, avatar_url: null, discord_linked: !!u.discord_name, has_password: !!u.password, role: r ? r.name : null, role_id: u.role_id,
+                 discord_name: u.discord_name || null, avatar_url: null, discord_linked: !!u.discord_name,
+                 twitch_name: u.twitch_name || null, twitch_login: u.twitch_login || null, twitch_avatar_url: null, twitch_linked: !!u.twitch_login, has_password: !!u.password, role: r ? r.name : null, role_id: u.role_id,
                  is_super: !!(r && r.is_super), permissions: r ? (r.is_super ? ALL_PERMS : r.permissions) : [] };
       },
       async updateMyName(name) { const users = sget("users", []); users.find(x => x.id === getSess()).display_name = name; sset("users", users); },
