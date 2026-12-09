@@ -11,7 +11,7 @@ const RECOVERY = /type=recovery/.test(location.hash);
 /* Anti-clickjacking: the live console refuses to run inside another site's frame. */
 let framed = false; try { framed = window.top !== window.self; } catch (e) { framed = true; }
 if (framed && S.mode === "live") {
-  document.body.innerHTML = '<div class="auth-wrap"><div class="auth-card"><h1 class="gold-text">Officer Console</h1><p class="sub">For your security the console only opens in its own tab.</p><a class="btn primary block" target="_top" href="' + location.href.replace(/"/g, "") + '">Open the Officer Console</a></div></div>';
+  document.body.innerHTML = '<div class="auth-wrap"><div class="auth-card"><h1 class="gold-text">Member Login</h1><p class="sub">For your security, sign-in only opens in its own tab.</p><a class="btn primary block" target="_top" href="' + location.href.replace(/"/g, "") + '">Open Member Login</a></div></div>';
   return;
 }
 
@@ -61,8 +61,8 @@ function setAuthMode(m) {
   $("#signupLink").classList.toggle("hide", m === "signup" || !(C && C.auth.allowSignup));
   $('[data-mode="forgot"]').classList.toggle("hide", m === "forgot" || m === "reset");
   $("#discordWrap").classList.toggle("hide", !(C && C.auth.discordLogin) || m === "forgot" || m === "reset");
-  $("#authTitle").textContent = { login: "Officer Console", signup: "Create Account", forgot: "Reset Password", reset: "Set New Password" }[m];
-  $("#authSub").textContent = { login: "Sign in to edit the guild website", signup: "Join the officer console", forgot: "We'll email you a reset link", reset: "Choose a new password" }[m];
+  $("#authTitle").textContent = { login: "Member Login", signup: "Create Account", forgot: "Reset Password", reset: "Set New Password" }[m];
+  $("#authSub").textContent = { login: "Sign in to your guild account", signup: "Create your guild account", forgot: "We'll email you a reset link", reset: "Choose a new password" }[m];
   msg($("#authMsg"));
   mountCaptchas();
 }
