@@ -742,7 +742,7 @@ async function pgSettings() {
     { key: "signupNote", label: "Note shown on the sign-up form", type: "text" },
   ];
   $("#page").innerHTML = `
-    <div class="panelbox"><h2>Sign-in options</h2><p class="help">Controls how officers log in. Discord sign-in also needs the Discord provider switched on in Supabase (Authentication → Providers).</p>
+    <div class="panelbox"><h2>Sign-in options</h2><p class="help">Controls how people sign in. Discord sign-in also needs the Discord provider switched on in Supabase (Authentication → Providers).</p>
       <div class="fgrid" id="form"></div>
       <div class="savebar" style="position:static;padding:0"><button class="btn primary" id="save2">Save sign-in options</button></div></div>
     <div class="panelbox"><h2>Applications → Discord</h2><p class="help">Paste a Discord webhook URL and every new application is posted to that channel. In Discord: channel settings → Integrations → Webhooks → New Webhook → Copy URL. Kept private — only people with Settings access can see it.</p>
