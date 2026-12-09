@@ -193,7 +193,7 @@ function renderStream() {
       <div class="play"><div><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg></div></div>
       <div class="ctrl"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg><span class="sp"></span><span id="uptime">LIVE 1:24:07</span></div></a>`;
   $("#chatSlot").innerHTML = `<aside class="chat" aria-label="Stream chat (preview)"><div class="chat-h">Stream Chat</div><div class="chat-log" id="chatLog"></div><div class="chat-in">Send a message</div></aside>`;
-  $("#streamNote").textContent = "Preview: officers can connect the real Twitch channel from the admin page.";
+  $("#streamNote").textContent = "Preview: connect the real Twitch channel from Member Login.";
   [$("#player"), tw].forEach(el => el.onclick = e => { e.preventDefault(); toast("Twitch channel not connected yet"); });
   const names = [["Pulledbyme", "#ff4f4f"], ["Tankadin", "#f58cba"], ["Frostbolt4u", "#69ccf0"], ["Rendrunner", "#c79c6e"], ["Lockedin", "#9482c9"], ["Totemtom", "#0070de"]];
   const lines = ["who pulled", "LUL", "GG", "is that UBRS?", "attuned yet?", "Ony tomorrow lets gooo", "that pull was 100% intentional", "wipe incoming KEKW", "nice AoE"];
