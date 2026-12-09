@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="css/site.css">
 </head>
 <body class="loading">
+<canvas id="embers" aria-hidden="true"></canvas>
 
 <header class="topbar">
   <div class="bar">
@@ -37,7 +38,8 @@
 <!-- ============ WELCOME ============ -->
 <section class="panel" id="welcome" role="tabpanel">
   <div class="hero">
-    {{CREST}}
+    <div class="hero-fx" aria-hidden="true"><div class="rays"></div><div class="smoke s1"></div><div class="smoke s2"></div><div class="halo"></div></div>
+    <div class="crest-wrap" id="crestWrap"><div class="crest-move" id="crestMove">{{CREST}}</div></div>
     <p class="tagline" data-t="general.tagline"></p>
     <div class="chips">
       <span class="chip"><b>◆</b> <span data-t="general.realm"></span></span>
@@ -164,5 +166,6 @@
 <script src="js/schema.js"></script>
 <script src="js/store.js"></script>
 <script src="js/site.js"></script>
+<script src="js/fx.js"></script>
 </body>
 </html>

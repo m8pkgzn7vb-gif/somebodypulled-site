@@ -10,9 +10,10 @@
 <meta property="og:title" content="&lt;Somebody Pulled&gt; · WoW Forever Guild">
 <meta property="og:image" content="crest_2048.png">
 <link rel="icon" href="crest_icon.png">
-<link rel="stylesheet" href="css/site.css?v=022e7f60b4">
+<link rel="stylesheet" href="css/site.css?v=e841ef4c69">
 </head>
 <body class="loading">
+<canvas id="embers" aria-hidden="true"></canvas>
 
 <header class="topbar">
   <div class="bar">
@@ -37,7 +38,8 @@
 <!-- ============ WELCOME ============ -->
 <section class="panel" id="welcome" role="tabpanel">
   <div class="hero">
-    <svg class="crest-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" role="img" aria-label="Somebody Pulled guild crest">
+    <div class="hero-fx" aria-hidden="true"><div class="rays"></div><div class="smoke s1"></div><div class="smoke s2"></div><div class="halo"></div></div>
+    <div class="crest-wrap" id="crestWrap"><div class="crest-move" id="crestMove"><svg class="crest-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" role="img" aria-label="Somebody Pulled guild crest">
 <defs>
 
 <radialGradient id="bgG" cx="50%" cy="48%" r="70%">
@@ -81,7 +83,11 @@
  <text x="400" y="372" font-size="74" letter-spacing="2" fill="url(#textG)" stroke="#2a1003" stroke-width="2.5" paint-order="stroke">SOMEBODY</text>
  <text x="400" y="462" font-size="88" letter-spacing="3" fill="url(#textG2)" stroke="#2a1003" stroke-width="2.5" paint-order="stroke">PULLED</text>
 </g>
-</svg>
+</svg><svg class="crest-fx" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" aria-hidden="true" focusable="false"><defs>
+<clipPath id="shieldClip"><path d="M205 175 Q400 120 595 175 L595 365 Q590 530 400 655 Q210 530 205 365 Z"/></clipPath>
+<linearGradient id="sweepG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff6d8" stop-opacity="0"/><stop offset=".5" stop-color="#fff6d8" stop-opacity=".5"/><stop offset="1" stop-color="#fff6d8" stop-opacity="0"/></linearGradient>
+<radialGradient id="fireG" cx="50%" cy="72%" r="55%"><stop offset="0" stop-color="#ff6a1a" stop-opacity=".42"/><stop offset=".5" stop-color="#e2261a" stop-opacity=".12"/><stop offset="1" stop-color="#600" stop-opacity="0"/></radialGradient>
+</defs><g clip-path="url(#shieldClip)"><ellipse class="crest-flicker" cx="400" cy="500" rx="190" ry="190" fill="url(#fireG)"/><g class="crest-sweep"><rect x="-120" y="100" width="150" height="600" fill="url(#sweepG)" transform="skewX(-18)"/></g></g></svg></div></div>
     <p class="tagline" data-t="general.tagline"></p>
     <div class="chips">
       <span class="chip"><b>◆</b> <span data-t="general.realm"></span></span>
@@ -208,5 +214,6 @@
 <script src="js/schema.js?v=f1eca84a5f"></script>
 <script src="js/store.js?v=a4854fbbb5"></script>
 <script src="js/site.js?v=bb4e1dbbe8"></script>
+<script src="js/fx.js?v=1cd952552b"></script>
 </body>
 </html>

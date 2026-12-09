@@ -45,11 +45,41 @@ nav.tabs button:focus-visible{outline:1px dashed var(--gold);outline-offset:-4px
 .menu-toggle{display:none}
 
 /* ---------- hero ---------- */
-.hero{position:relative;text-align:center;padding:30px 20px 10px;overflow:hidden}
-.hero::before{content:"";position:absolute;inset:-40% -10% 0;background:repeating-conic-gradient(from 5deg at 50% 45%,rgba(255,42,26,.05) 0 6deg,transparent 6deg 20deg);pointer-events:none;
-  -webkit-mask:radial-gradient(circle at 50% 45%,#000 10%,transparent 60%);mask:radial-gradient(circle at 50% 45%,#000 10%,transparent 60%)}
-.crest-svg{width:min(460px,82vw);height:auto;display:block;margin:0 auto;filter:drop-shadow(0 20px 40px rgba(0,0,0,.6));animation:float 7s ease-in-out infinite}
-@keyframes float{50%{transform:translateY(-8px)}}
+.hero{position:relative;text-align:center;padding:30px 20px 10px}
+/* animated background layers */
+#embers{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.hero-fx{position:absolute;left:50%;width:100vw;transform:translateX(-50%);top:-80px;bottom:-140px;pointer-events:none;overflow:hidden;z-index:0;
+  -webkit-mask:linear-gradient(180deg,#000 72%,transparent);mask:linear-gradient(180deg,#000 72%,transparent)}
+.hero>*:not(.hero-fx){position:relative}
+.rays{position:absolute;left:50%;top:42%;width:1200px;height:1200px;margin:-600px 0 0 -600px;
+  background:repeating-conic-gradient(from 0deg,rgba(255,60,30,.075) 0 5deg,transparent 5deg 18deg);
+  -webkit-mask:radial-gradient(circle,#000 8%,transparent 62%);mask:radial-gradient(circle,#000 8%,transparent 62%);
+  animation:spin 90s linear infinite}
+.halo{position:absolute;left:50%;top:40%;width:620px;height:620px;margin:-310px 0 0 -310px;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,70,30,.28) 0%,rgba(179,18,12,.12) 38%,transparent 66%);animation:breathe 5s ease-in-out infinite}
+.smoke{position:absolute;width:900px;height:420px;border-radius:50%;opacity:.55}
+.smoke.s1{left:-25%;bottom:0;background:radial-gradient(ellipse,rgba(120,20,12,.55),transparent 70%);animation:drift1 26s ease-in-out infinite alternate}
+.smoke.s2{right:-30%;bottom:60px;background:radial-gradient(ellipse,rgba(90,40,20,.45),transparent 70%);animation:drift2 32s ease-in-out infinite alternate}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes breathe{50%{transform:scale(1.12);opacity:.7}}
+@keyframes drift1{to{transform:translate(38%,-60px) scale(1.15)}}
+@keyframes drift2{to{transform:translate(-40%,-90px) scale(1.2)}}
+
+/* the crest: drawn once, moved as a layer; the flicker + sweep live in a light overlay on top */
+.crest-wrap{width:min(460px,82vw);margin:0 auto;perspective:900px;animation:crestIn 1.4s cubic-bezier(.2,.8,.2,1) both}
+.crest-move{position:relative;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .25s ease-out;animation:float 7s ease-in-out infinite;will-change:transform}
+.crest-svg{width:min(460px,82vw);height:auto;display:block;margin:0 auto;filter:drop-shadow(0 20px 40px rgba(0,0,0,.6)) drop-shadow(0 0 26px rgba(226,38,26,.25))}
+.crest-move .crest-svg{width:100%}
+.crest-fx{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:screen;pointer-events:none}
+.crest-flicker{transform-origin:400px 560px;animation:flicker 3.2s steps(1,end) infinite, fireRise 4.5s ease-in-out infinite}
+.crest-sweep{animation:sweep 6.5s ease-in-out infinite 1.6s}
+.rays,.halo,.smoke{will-change:transform}
+body.fx-paused .hero-fx *,body.fx-paused .crest-move,body.fx-paused .crest-fx *{animation-play-state:paused!important}
+@keyframes float{50%{translate:0 -8px}}
+@keyframes crestIn{0%{opacity:0;transform:scale(.82) translateY(14px);filter:brightness(2.2) saturate(.6)}60%{opacity:1;filter:brightness(1.25)}100%{transform:none;filter:none}}
+@keyframes flicker{0%{opacity:.85}12%{opacity:.6}24%{opacity:.95}37%{opacity:.7}50%{opacity:1}63%{opacity:.65}76%{opacity:.9}88%{opacity:.72}}
+@keyframes fireRise{50%{transform:scale(1.08,1.15)}}
+@keyframes sweep{0%{transform:translateX(0)}45%,100%{transform:translateX(900px)}}
 .tagline{font:italic 600 24px Cormorant,serif;color:var(--muted);margin:-6px 0 6px}
 .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:14px 0 6px}
 .chip{font:700 12px Cinzel,serif;letter-spacing:.12em;text-transform:uppercase;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:rgba(0,0,0,.35)}
@@ -189,7 +219,7 @@ footer img{width:52px;opacity:.85}
   .brand span{display:none}
   .tools .discord-btn{display:none}
 }
-@media (prefers-reduced-motion:reduce){.crest-svg{animation:none}section.panel{animation:none}}
+@media (prefers-reduced-motion:reduce){.crest-move,.crest-wrap,.crest-flicker,.rays,.halo,.smoke{animation:none!important}.crest-sweep{display:none}#embers{display:none}section.panel{animation:none}}
 
 /* ---- added for the content-driven site ---- */
 body.loading main,body.loading footer{opacity:0}
