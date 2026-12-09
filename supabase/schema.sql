@@ -835,6 +835,347 @@ grant execute on function public.link_wow_character(text), public.refresh_wow_ch
   public.set_main_wow_character(uuid), public.set_profile_picture(text), public.set_blizzard_keys(text, text),
   public.blizzard_status() to authenticated;
 
+-- ---------------------------------------------------------------------
+-- Live raid map: paired loggers, live positions, pulls, loot, archive
+-- ---------------------------------------------------------------------
+-- A "logger" is the Raid Logger web page on a raider's PC. It holds a secret only it knows,
+-- shows an ID + short code, and becomes trusted once a signed-in member enters that ID + code.
+create table if not exists public.raid_loggers (
+  id            text primary key,                 -- shown to people, e.g. LG-7Q2KXM
+  secret_hash   text not null,
+  code          text,
+  code_expires  timestamptz,
+  paired_user   uuid references auth.users(id) on delete set null,
+  paired_until  timestamptz,
+  label         text,
+  last_push     timestamptz,
+  created_at    timestamptz not null default now()
+);
+
+create table if not exists public.raid_sessions (
+  id            uuid primary key default gen_random_uuid(),
+  started_at    timestamptz not null default now(),
+  last_at       timestamptz not null default now(),
+  zone          text,
+  map_ids       int[] not null default '{}',
+  archived      boolean not null default false,
+  archive_name  text check (char_length(archive_name) <= 80),
+  archived_by   uuid references auth.users(id) on delete set null
+);
+
+create table if not exists public.raid_pulls (
+  id            uuid primary key default gen_random_uuid(),
+  session_id    uuid not null references public.raid_sessions(id) on delete cascade,
+  encounter_id  int,
+  name          text,
+  started_at    timestamptz not null default now(),
+  ended_at      timestamptz,
+  success       boolean
+);
+create index if not exists raid_pulls_session on public.raid_pulls (session_id, started_at);
+
+-- latest known state of each raider / boss (what the live map draws)
+create table if not exists public.raid_live (
+  unit          text primary key,                 -- the game's unit GUID
+  session_id    uuid references public.raid_sessions(id) on delete cascade,
+  name          text,
+  kind          text not null check (kind in ('raider','boss')),
+  class         text,
+  x             double precision,
+  y             double precision,
+  map_id        int,
+  hp            int check (hp between 0 and 100),
+  dead          boolean not null default false,
+  updated_at    timestamptz not null default now()
+);
+
+-- position history during boss pulls (for replay); at most ~2 per second per unit
+create table if not exists public.raid_samples (
+  session_id    uuid not null references public.raid_sessions(id) on delete cascade,
+  pull_id       uuid references public.raid_pulls(id) on delete cascade,
+  unit          text not null,
+  name          text,
+  kind          text,
+  class         text,
+  t             timestamptz not null,
+  x             double precision,
+  y             double precision,
+  map_id        int,
+  hp            int,
+  dead          boolean
+);
+create index if not exists raid_samples_pull on public.raid_samples (pull_id, t);
+
+create table if not exists public.raid_loot (
+  id            bigint generated always as identity primary key,
+  session_id    uuid not null references public.raid_sessions(id) on delete cascade,
+  pull_id       uuid references public.raid_pulls(id) on delete set null,
+  boss          text,
+  player        text,
+  item_id       int,
+  item_name     text,
+  item_level    int,
+  quality       text,
+  sell_price    int,
+  at            timestamptz not null default now()
+);
+create index if not exists raid_loot_session on public.raid_loot (session_id, at);
+
+create table if not exists public.item_cache (
+  key           text primary key,                 -- 'id:12345' or 'name:lowercase name'
+  item_id       int,
+  name          text,
+  item_level    int,
+  quality       text,
+  sell_price    int,
+  fetched_at    timestamptz not null default now()
+);
+
+create table if not exists public.raid_housekeeping (id int primary key default 1 check (id = 1), last_cleanup timestamptz);
+insert into public.raid_housekeeping (id) values (1) on conflict (id) do nothing;
+
+-- who may watch: any signed-in member, or everyone when the public switch is on
+create or replace function public.raid_can_view() returns boolean
+language sql stable security definer set search_path = public as $$
+  select auth.uid() is not null or coalesce(wow_setting('liveMapPublic', 'false'), 'false') = 'true';
+$$;
+
+create or replace function public.raid_code() returns text
+language sql volatile as $$
+  select string_agg(substr('ABCDEFGHJKLMNPQRSTUVWXYZ23456789', 1 + floor(random() * 32)::int, 1), '')
+  from generate_series(1, 6);
+$$;
+
+-- Logger page: register (or refresh) itself. Returns id, secret (first time only) and a fresh code.
+create or replace function public.logger_hello(lid text, lsecret text) returns jsonb
+language plpgsql volatile security definer set search_path = public, extensions as $$
+declare l raid_loggers; sec text; ip text := client_ip();
+begin
+  if lid is not null and lsecret is not null then
+    select * into l from raid_loggers where id = lid;
+    if l.id is not null and l.secret_hash = encode(digest(lsecret, 'sha256'), 'hex') then
+      if l.code is null or l.code_expires < now() then
+        update raid_loggers set code = raid_code(), code_expires = now() + interval '3 minutes' where id = lid returning * into l;
+      end if;
+      return jsonb_build_object('id', l.id, 'code', l.code, 'code_expires', l.code_expires,
+        'paired', l.paired_until > now(), 'paired_until', l.paired_until,
+        'paired_name', (select display_name from profiles where id = l.paired_user));
+    end if;
+  end if;
+  if rate_over('logger_hello', coalesce(ip, 'unknown'), 10, interval '1 hour') then
+    raise exception 'Too many new loggers from this connection. Try again later.';
+  end if;
+  perform rate_note('logger_hello', coalesce(ip, 'unknown'));
+  sec := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
+  insert into raid_loggers (id, secret_hash, code, code_expires)
+    values ('LG-' || raid_code(), encode(digest(sec, 'sha256'), 'hex'), raid_code(), now() + interval '3 minutes')
+    returning * into l;
+  return jsonb_build_object('id', l.id, 'secret', sec, 'code', l.code, 'code_expires', l.code_expires, 'paired', false);
+end $$;
+
+-- Website: a signed-in member pairs a logger by its ID + current code (valid 12 hours)
+create or replace function public.pair_logger(lid text, lcode text) returns jsonb
+language plpgsql volatile security definer set search_path = public as $$
+declare uid uuid := auth.uid(); l raid_loggers;
+begin
+  if uid is null then raise exception 'Sign in first.'; end if;
+  if rate_over('pair', uid::text, 10, interval '10 minutes') then raise exception 'Too many tries. Wait a few minutes.'; end if;
+  perform rate_note('pair', uid::text);
+  select * into l from raid_loggers where id = upper(trim(lid));
+  if l.id is null or l.code is null or l.code_expires < now() or l.code <> upper(trim(lcode)) then
+    raise exception 'That logger ID and code don''t match. Check the code on the Raid Logger page; it changes every few minutes.';
+  end if;
+  update raid_loggers set paired_user = uid, paired_until = now() + interval '12 hours', code = null, code_expires = null
+    where id = l.id returning * into l;
+  return jsonb_build_object('id', l.id, 'paired_until', l.paired_until);
+end $$;
+
+create or replace function public.unpair_logger(lid text) returns void
+language plpgsql volatile security definer set search_path = public as $$
+begin
+  update raid_loggers set paired_until = null, paired_user = null
+   where id = lid and (paired_user = auth.uid() or has_perm('users.manage'));
+  if not found then raise exception 'Not your logger.'; end if;
+end $$;
+
+create or replace function public.list_loggers() returns table (id text, paired_name text, paired_until timestamptz, last_push timestamptz, mine boolean)
+language sql stable security definer set search_path = public as $$
+  select l.id, p.display_name, l.paired_until, l.last_push, l.paired_user = auth.uid()
+  from raid_loggers l left join profiles p on p.id = l.paired_user
+  where l.paired_until > now() and (l.paired_user = auth.uid() or has_perm('users.manage'))
+  order by l.last_push desc nulls last;
+$$;
+
+-- Blizzard item details, cached. Accepts an item ID or an exact name; returns null if unknown or keys aren't set.
+create or replace function public.item_lookup(iid int, iname text) returns item_cache
+language plpgsql volatile security definer set search_path = public, extensions as $$
+declare k text; c item_cache; j jsonb; reg text := lower(wow_setting('wowRegion', 'us')); r record; tok text;
+begin
+  k := case when iid is not null then 'id:' || iid else 'name:' || lower(trim(iname)) end;
+  select * into c from item_cache where key = k;
+  if c.key is not null and c.fetched_at > now() - interval '30 days' then return c; end if;
+  begin
+    tok := bnet_token();
+    perform set_config('http.timeout_msec', '6000', true);
+    if iid is not null then
+      select * into r from http(('GET', 'https://' || reg || '.api.blizzard.com/data/wow/item/' || iid || '?namespace=static-forever-' || reg || '&locale=en_US',
+        array[http_header('Authorization', 'Bearer ' || tok)], null, null)::http_request);
+      if r.status = 200 then j := r.content::jsonb; end if;
+    else
+      select * into r from http(('GET', 'https://' || reg || '.api.blizzard.com/data/wow/search/item?namespace=static-forever-' || reg
+          || '&name.en_US=' || urlencode(trim(iname)) || '&orderby=id&_pageSize=5',
+        array[http_header('Authorization', 'Bearer ' || tok)], null, null)::http_request);
+      if r.status = 200 then
+        select x->'data' into j from jsonb_array_elements(coalesce(r.content::jsonb->'results', '[]')) x
+         where lower(x->'data'->'name'->>'en_US') = lower(trim(iname)) limit 1;
+        if j is not null then j := jsonb_set(j, '{name}', to_jsonb(j->'name'->>'en_US')); end if;
+      end if;
+    end if;
+  exception when others then j := null;   -- no keys / API down: show the drop without details
+  end;
+  if j is null then return null; end if;
+  insert into item_cache (key, item_id, name, item_level, quality, sell_price, fetched_at)
+  values (k, (j->>'id')::int, left(coalesce(j->>'name', iname), 100), coalesce((j->>'level')::int, (j->>'item_level')::int),
+          left(coalesce(j->'quality'->>'name', j->'quality'->>'type'), 20), (j->>'sell_price')::int, now())
+  on conflict (key) do update set item_id = excluded.item_id, name = excluded.name, item_level = excluded.item_level,
+     quality = excluded.quality, sell_price = excluded.sell_price, fetched_at = now()
+  returning * into c;
+  return c;
+end $$;
+
+-- Logger page: send a batch (about once a second)
+create or replace function public.push_raid(lid text, lsecret text, batch jsonb) returns jsonb
+language plpgsql volatile security definer set search_path = public, extensions as $$
+declare l raid_loggers; s raid_sessions; pl raid_pulls; u jsonb; e jsonb; lt jsonb; ic item_cache;
+        now_ts timestamptz := now(); n_units int := 0; n_loot int := 0; hk timestamptz;
+begin
+  select * into l from raid_loggers where id = lid;
+  if l.id is null or l.secret_hash <> encode(digest(coalesce(lsecret, ''), 'sha256'), 'hex') then
+    raise exception 'Unknown logger. Reload the Raid Logger page.';
+  end if;
+  if l.paired_until is null or l.paired_until < now_ts then raise exception 'not_paired'; end if;
+  if octet_length(batch::text) > 200000 then raise exception 'Batch too large.'; end if;
+  if rate_over('push', lid, 240, interval '1 minute') then raise exception 'Sending too fast.'; end if;
+  perform rate_note('push', lid);
+  update raid_loggers set last_push = now_ts where id = lid;
+
+  -- current session: anything active in the last 2 hours, else a new one
+  select * into s from raid_sessions where last_at > now_ts - interval '2 hours' and not archived order by last_at desc limit 1;
+  if s.id is null then insert into raid_sessions (zone) values (left(batch->>'zone', 60)) returning * into s; end if;
+  update raid_sessions set last_at = now_ts, zone = coalesce(left(batch->>'zone', 60), zone),
+    map_ids = (select array(select distinct m from unnest(map_ids || coalesce((select array_agg((x->>'m')::int) from jsonb_array_elements(coalesce(batch->'units','[]')) x where x->>'m' ~ '^\d+$'), '{}')) m where m is not null))
+    where id = s.id returning * into s;
+
+  -- encounter start / end
+  for e in select * from jsonb_array_elements(coalesce(batch->'events', '[]')) loop
+    if e->>'t' = 'encounter_start' then
+      if not exists (select 1 from raid_pulls where session_id = s.id and ended_at is null and encounter_id = (e->>'id')::int) then
+        insert into raid_pulls (session_id, encounter_id, name) values (s.id, (e->>'id')::int, left(e->>'name', 80));
+      end if;
+    elsif e->>'t' = 'encounter_end' then
+      update raid_pulls set ended_at = now_ts, success = (e->>'ok')::boolean
+       where session_id = s.id and ended_at is null and encounter_id = (e->>'id')::int;
+      if (e->>'ok')::boolean is distinct from true then
+        delete from raid_live where session_id = s.id and kind = 'boss';
+      end if;
+    end if;
+  end loop;
+  select * into pl from raid_pulls where session_id = s.id and ended_at is null order by started_at desc limit 1;
+
+  -- units: raiders + bosses only
+  for u in select * from jsonb_array_elements(coalesce(batch->'units', '[]')) limit 120 loop
+    continue when u->>'k' not in ('raider','boss') or coalesce(u->>'g', '') = '';
+    insert into raid_live (unit, session_id, name, kind, class, x, y, map_id, hp, dead, updated_at)
+    values (left(u->>'g', 80), s.id, left(u->>'n', 60), u->>'k', left(u->>'c', 20),
+            (u->>'x')::double precision, (u->>'y')::double precision, nullif(u->>'m','')::int,
+            greatest(0, least(100, coalesce((u->>'hp')::int, 100))), coalesce((u->>'d')::boolean, false), now_ts)
+    on conflict (unit) do update set session_id = excluded.session_id, name = excluded.name, kind = excluded.kind,
+      class = coalesce(excluded.class, raid_live.class), x = coalesce(excluded.x, raid_live.x), y = coalesce(excluded.y, raid_live.y),
+      map_id = coalesce(excluded.map_id, raid_live.map_id), hp = excluded.hp, dead = excluded.dead, updated_at = now_ts;
+    if pl.id is not null and u->>'x' is not null then
+      insert into raid_samples (session_id, pull_id, unit, name, kind, class, t, x, y, map_id, hp, dead)
+      values (s.id, pl.id, left(u->>'g', 80), left(u->>'n', 60), u->>'k', left(u->>'c', 20), now_ts,
+              (u->>'x')::double precision, (u->>'y')::double precision, nullif(u->>'m','')::int,
+              greatest(0, least(100, coalesce((u->>'hp')::int, 100))), coalesce((u->>'d')::boolean, false));
+    end if;
+    n_units := n_units + 1;
+  end loop;
+  delete from raid_live where updated_at < now_ts - interval '10 minutes';
+
+  -- loot (two loggers may report the same drop: keep one)
+  for lt in select * from jsonb_array_elements(coalesce(batch->'loot', '[]')) limit 40 loop
+    continue when coalesce(lt->>'name', '') = '' and lt->>'id' is null;
+    continue when exists (select 1 from raid_loot where session_id = s.id and player = left(lt->>'p', 60)
+                          and coalesce(item_name,'') = coalesce(left(lt->>'name', 100),'') and at > now_ts - interval '3 minutes');
+    ic := item_lookup(nullif(lt->>'id','')::int, lt->>'name');
+    insert into raid_loot (session_id, pull_id, boss, player, item_id, item_name, item_level, quality, sell_price)
+    values (s.id, (select id from raid_pulls where session_id = s.id and started_at > now_ts - interval '10 minutes' order by started_at desc limit 1),
+            (select name from raid_pulls where session_id = s.id and started_at > now_ts - interval '10 minutes' order by started_at desc limit 1),
+            left(lt->>'p', 60), coalesce(ic.item_id, nullif(lt->>'id','')::int), left(coalesce(ic.name, lt->>'name'), 100),
+            ic.item_level, ic.quality, ic.sell_price);
+    n_loot := n_loot + 1;
+  end loop;
+
+  -- housekeeping once an hour: drop raid data older than 30 days unless archived
+  select last_cleanup into hk from raid_housekeeping where id = 1;
+  if hk is null or hk < now_ts - interval '1 hour' then
+    update raid_housekeeping set last_cleanup = now_ts where id = 1;
+    delete from raid_sessions where not archived and last_at < now_ts - interval '30 days';
+    delete from raid_loggers where (paired_until is null or paired_until < now_ts - interval '7 days') and created_at < now_ts - interval '7 days';
+  end if;
+  return jsonb_build_object('session', s.id, 'pull', pl.name, 'units', n_units, 'loot', n_loot);
+end $$;
+
+create or replace function public.archive_raid(sid uuid, aname text) returns void
+language plpgsql volatile security definer set search_path = public as $$
+begin
+  if not has_perm('users.manage') and not has_perm('content.raids') then raise exception 'Only officers can archive raids.'; end if;
+  update raid_sessions set archived = aname is not null, archive_name = left(nullif(trim(aname), ''), 80),
+         archived_by = case when aname is null then null else auth.uid() end where id = sid;
+end $$;
+
+create or replace function public.delete_raid(sid uuid) returns void
+language plpgsql volatile security definer set search_path = public as $$
+begin
+  if not has_perm('users.manage') then raise exception 'Only officers can delete raids.'; end if;
+  delete from raid_sessions where id = sid;
+end $$;
+
+alter table public.raid_loggers      enable row level security;
+alter table public.raid_sessions     enable row level security;
+alter table public.raid_pulls        enable row level security;
+alter table public.raid_live         enable row level security;
+alter table public.raid_samples      enable row level security;
+alter table public.raid_loot         enable row level security;
+alter table public.item_cache        enable row level security;
+alter table public.raid_housekeeping enable row level security;
+revoke all on public.raid_loggers, public.item_cache, public.raid_housekeeping from anon, authenticated;
+revoke insert, update, delete on public.raid_sessions, public.raid_pulls, public.raid_live, public.raid_samples, public.raid_loot from anon, authenticated;
+grant select on public.raid_sessions, public.raid_pulls, public.raid_live, public.raid_samples, public.raid_loot to anon, authenticated;
+drop policy if exists raid_sessions_read on public.raid_sessions;
+drop policy if exists raid_pulls_read on public.raid_pulls;
+drop policy if exists raid_live_read on public.raid_live;
+drop policy if exists raid_samples_read on public.raid_samples;
+drop policy if exists raid_loot_read on public.raid_loot;
+create policy raid_sessions_read on public.raid_sessions for select to anon, authenticated using (raid_can_view());
+create policy raid_pulls_read    on public.raid_pulls    for select to anon, authenticated using (raid_can_view());
+create policy raid_live_read     on public.raid_live     for select to anon, authenticated using (raid_can_view());
+create policy raid_samples_read  on public.raid_samples  for select to anon, authenticated using (raid_can_view());
+create policy raid_loot_read     on public.raid_loot     for select to anon, authenticated using (raid_can_view());
+
+revoke all on function public.item_lookup(int, text), public.raid_code() from public, anon, authenticated;
+grant execute on function public.logger_hello(text, text), public.push_raid(text, text, jsonb), public.raid_can_view() to anon, authenticated;
+grant execute on function public.pair_logger(text, text), public.unpair_logger(text), public.list_loggers(),
+  public.archive_raid(uuid, text), public.delete_raid(uuid) to authenticated;
+
+-- live updates for the map (Supabase Realtime)
+do $$ begin
+  alter publication supabase_realtime add table public.raid_live;
+exception when others then null; end $$;
+do $$ begin
+  alter publication supabase_realtime add table public.raid_loot;
+exception when others then null; end $$;
+
 -- v3: the default rank is simply "Member"
 update public.roles set name = 'Member' where is_default and name = 'Member (no access)'
   and not exists (select 1 from public.roles where name = 'Member');

@@ -43,6 +43,8 @@ nav.tabs button:focus-visible{outline:1px dashed var(--gold);outline-offset:-4px
 .btn.primary{background:linear-gradient(180deg,var(--red-hi),var(--blood));border-color:var(--gold)}
 .btn.on{background:var(--gold);color:#1a0503}
 .menu-toggle{display:none}
+.live-pill{border-color:#e2261a;color:#ffd9d4;animation:livepill 2s infinite}
+@keyframes livepill{50%{box-shadow:0 0 16px rgba(226,38,26,.7)}}
 
 /* ---------- hero ---------- */
 .hero{position:relative;text-align:center;padding:30px 20px 10px}

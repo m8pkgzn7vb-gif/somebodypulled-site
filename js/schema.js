@@ -140,6 +140,8 @@
       wowRegion: "us",
       wowGuild: "Somebody Pulled",
       wowRequireGuild: true,
+      liveMapPublic: false,
+      liveMapHideNames: false,
       signupNote: "Officers & admins: an email account (with a password) is required for officer ranks.",
     },
   };

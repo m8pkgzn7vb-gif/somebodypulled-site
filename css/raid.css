@@ -1,0 +1,68 @@
+/* Raid Logger + Live Raid map */
+body.raidpage{min-height:100vh}
+.rp-wrap{max-width:760px;margin:0 auto;padding:24px 18px 80px}
+.rp-head{display:flex;align-items:center;gap:14px;margin-bottom:18px}.rp-head img{width:54px}
+.rp-head h1{margin:0;font-size:28px}.rp-head p{margin:0;color:var(--muted);font-style:italic}
+.rp-card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px 20px;margin:0 0 14px;box-shadow:0 12px 32px rgba(0,0,0,.35)}
+.rp-card h2{font-size:17px;margin:0 0 8px;color:var(--gold-hi)}
+.rp-card.done{border-color:rgba(120,200,120,.45)}
+.rp-card p{margin:6px 0}.small{font-size:15px}.muted{color:var(--muted)}
+.rp-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+.pair-box{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0}
+.pair-box>div{flex:1;min-width:200px;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.pair-box small{display:block;color:var(--muted);font:700 11px Cinzel,serif;letter-spacing:.12em;text-transform:uppercase}
+.pair-box b{font:700 26px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;color:var(--gold-hi)}
+.pair-box b.code{color:#fff;letter-spacing:.3em}
+.rp-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:8px 0}
+.rp-stats>div{background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+.rp-stats small{display:block;color:var(--muted);font-size:13px}.rp-stats b{font-size:17px}
+.rp-stats b.live{color:#7be07b}
+.btn.danger{background:#5a1010;border-color:#c0392b}
+.btn:disabled{opacity:.4;cursor:not-allowed;box-shadow:none}
+.warn{color:#f5c26b}
+.msg.err{background:rgba(160,20,20,.25);border:1px solid #c0392b;border-radius:6px;padding:8px 12px;margin-top:10px}
+.checks{list-style:none;padding:0;margin:8px 0}.checks li{padding:5px 0 5px 26px;position:relative}
+.checks li::before{position:absolute;left:0;font-weight:700}.checks li.ok::before{content:"✓";color:#7be07b}.checks li.bad::before{content:"✕";color:#ff6b5b}.checks li.meh::before{content:"•";color:var(--muted)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85em;background:rgba(0,0,0,.35);padding:1px 5px;border-radius:4px}
+@media (max-width:600px){.rp-stats{grid-template-columns:repeat(2,1fr)}}
+
+/* live map */
+.lv-top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:16px;padding:10px 18px;background:linear-gradient(180deg,rgba(20,5,4,.97),rgba(13,4,3,.92));border-bottom:1px solid var(--line)}
+.lv-brand{display:flex;align-items:center;gap:8px;text-decoration:none;font:700 15px Cinzel,serif}.lv-brand img{width:30px}
+.lv-title{flex:1;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.lv-title b{font:700 15px Cinzel,serif;letter-spacing:.08em;text-transform:uppercase}
+.lv-title .muted{font-size:15px}
+.lv-dot{width:10px;height:10px;border-radius:50%;background:#555}.lv-dot.on{background:#e2261a;box-shadow:0 0 0 0 rgba(226,38,26,.7);animation:lvpulse 1.6s infinite}
+@keyframes lvpulse{70%{box-shadow:0 0 0 10px rgba(226,38,26,0)}100%{box-shadow:0 0 0 0 rgba(226,38,26,0)}}
+.lv-tools{display:flex;align-items:center;gap:12px}.lv-toggle{font-size:15px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.lv-gate{max-width:520px;margin:60px auto;text-align:center}
+.lv-main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;padding:14px 18px;max-width:1500px;margin:0 auto}
+.lv-map{position:relative;padding:10px}
+#map{width:100%;height:auto;aspect-ratio:1/1;max-height:calc(100vh - 130px);display:block;background:radial-gradient(circle at 50% 45%,rgba(90,10,8,.45),rgba(10,3,2,.6));border-radius:6px}
+#map .grid line{stroke:rgba(217,169,87,.12);stroke-width:1}
+#map .scale{fill:rgba(236,220,192,.5);font:13px Cormorant,serif}
+#map .raider circle{stroke:#140504;stroke-width:2}
+#map .raider .ring{fill:none;stroke-width:2.5}#map .ring.tank{stroke:#d9a957}#map .ring.heal{stroke:#7be07b}
+#map .raider.stale{opacity:.55}#map .raider.dead circle{stroke:#888}
+#map .raider .x{fill:#ddd}
+#map .nm{fill:#ecdcc0;font:600 15px Cormorant,serif;paint-order:stroke;stroke:#000;stroke-width:3px}
+#map .boss circle{fill:rgba(160,15,10,.85);stroke:#ffcf6e;stroke-width:3}#map .boss text{fill:#ffe9b0}
+#map .boss.dead circle{fill:#333;stroke:#777}
+#map .boss .hpbg{fill:rgba(0,0,0,.6)}#map .boss .hp{fill:#e2261a}
+#map .raider,#map .boss{transition:transform .4s}
+.lv-empty{position:absolute;inset:40% 10% auto;text-align:center;color:var(--muted);font-style:italic}
+.lv-legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--muted);padding:8px 4px 0}
+.lv-legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.lg-raider{background:#3fc7eb}.lg-boss{background:#a00f0a;box-shadow:0 0 0 2px #ffcf6e}.lg-dead{background:#555}
+.lv-side .rp-card{padding:14px 16px}
+.lv-raiders{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.lr{position:relative;display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:5px;background:rgba(0,0,0,.35);overflow:hidden;font-size:15px;color:var(--cc)}
+.lr span{position:relative;z-index:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lr svg{position:relative;z-index:1;flex:none}
+.lr i{position:absolute;left:0;bottom:0;height:3px;background:var(--cc)}.lr.dead{opacity:.45;text-decoration:line-through}
+.lb{position:relative;display:flex;justify-content:space-between;padding:6px 8px;margin:4px 0;background:rgba(0,0,0,.4);border-radius:5px;overflow:hidden}
+.lb span,.lb b{position:relative;z-index:1}.lb i{position:absolute;left:0;top:0;bottom:0;background:rgba(226,38,26,.45)}
+.lv-loot{max-height:320px;overflow:auto}
+.top{display:flex;flex-direction:column;padding:10px;border:1px solid var(--gold-lo);border-radius:6px;background:rgba(217,169,87,.08);margin-bottom:8px}
+.top small,.pb small{color:var(--muted);font:700 10px Cinzel,serif;letter-spacing:.1em;text-transform:uppercase}
+.top .it{font-size:19px;font-weight:600}.pb{padding:4px 0}.ll{padding:4px 0;border-top:1px solid rgba(217,169,87,.12);display:flex;flex-direction:column}
+.it{font-weight:600}
+@media (max-width:900px){.lv-main{grid-template-columns:1fr}.lv-brand span{display:none}}

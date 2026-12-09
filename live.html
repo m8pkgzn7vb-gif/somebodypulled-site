@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://cdn.discordapp.com https://static-cdn.jtvnw.net https://*.worldofwarcraft.com https://*.blizzard.com; font-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' https://discord.com https://*.discordsays.com; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Live Raid · Somebody Pulled</title>
+<link rel="icon" href="crest_icon.png">
+<link rel="stylesheet" href="css/site.css?v=b0f2b2eac3">
+<link rel="stylesheet" href="css/raid.css?v=eb9f476e05">
+</head>
+<body class="raidpage live">
+<div class="lv-top">
+  <a class="lv-brand" href="./"><img src="crest_icon.png" alt=""><span class="gold-text">Somebody Pulled</span></a>
+  <div class="lv-title"><span class="lv-dot" id="liveDot"></span><b id="liveLabel">Live raid</b><span class="muted" id="liveSub"></span></div>
+  <div class="lv-tools"><label class="lv-toggle"><input type="checkbox" id="showNames" checked> Names</label><a class="btn" href="admin.html">Member Login</a></div>
+</div>
+
+<div class="lv-gate rp-card" id="gate" hidden>
+  <h2>The live raid map is for guild members</h2>
+  <p>Sign in with your guild account to watch raids live.</p>
+  <a class="btn primary" href="admin.html">Member Login</a>
+</div>
+
+<main class="lv-main" id="main" hidden>
+  <section class="lv-map rp-card">
+    <svg id="map" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Top-down map of the raid"></svg>
+    <div class="lv-empty" id="empty">Waiting for a raid… When a paired Raid Logger starts sending, raiders appear here.</div>
+    <div class="lv-legend"><span><i class="lg-raider"></i>Raider</span><span><i class="lg-boss"></i>Boss</span><span><i class="lg-dead"></i>Dead</span><span id="mapNote"></span></div>
+  </section>
+  <aside class="lv-side">
+    <div class="rp-card"><h2 id="pullName">No boss pulled</h2><div id="bosses"></div><div class="muted" id="pullTimer"></div></div>
+    <div class="rp-card"><h2>Raid <span class="muted" id="raidCount"></span></h2><div id="raiders" class="lv-raiders"></div></div>
+    <div class="rp-card"><h2>Loot</h2><div id="topDrop"></div><div id="loot" class="lv-loot"></div></div>
+  </aside>
+</main>
+<div class="toast" id="toast"></div>
+<script src="js/config.js?v=ed4a872223"></script>
+<script src="js/schema.js?v=d343b99879"></script>
+<script src="js/store.js?v=be3462d96c"></script>
+<script src="js/raidmaps.js?v=8846f14441"></script>
+<script src="js/live.js?v=e340dbf9dc"></script>
+</body>
+</html>

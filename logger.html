@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex">
+<title>Raid Logger · Somebody Pulled</title>
+<link rel="icon" href="crest_icon.png">
+<link rel="stylesheet" href="css/site.css?v=b0f2b2eac3">
+<link rel="stylesheet" href="css/raid.css?v=eb9f476e05">
+</head>
+<body class="raidpage">
+<div class="rp-wrap">
+  <header class="rp-head"><a href="./"><img src="crest_icon.png" alt=""></a><div><h1 class="gold-text">Raid Logger</h1><p>Sends your raid to the guild's live map</p></div></header>
+
+  <div class="rp-card" id="unsupported" hidden>
+    <h2>This browser can't read your log folder</h2>
+    <p>The Raid Logger needs <b>Chrome</b> or <b>Edge</b> on a Windows or Linux PC (the one you play WoW on). Everyone else can just open the <a href="live.html">live map</a>.</p>
+  </div>
+
+  <div class="rp-card" id="pairCard">
+    <h2>1 · Pair this logger with your account</h2>
+    <p>On the website, open <b>Member Login → Raid nights → Add a logger</b> (a phone is fine) and enter:</p>
+    <div class="pair-box"><div><small>Logger ID</small><b id="lgId">…</b></div><div><small>Code</small><b id="lgCode" class="code">……</b><small id="lgCodeLeft"></small></div></div>
+    <p class="muted" id="pairState">Waiting to be paired…</p>
+  </div>
+
+  <div class="rp-card" id="folderCard">
+    <h2>2 · Choose your WoW Forever Logs folder</h2>
+    <p>It's the <b>Logs</b> folder inside your WoW Forever install (for example <code>C:\Program Files (x86)\World of Warcraft\_forever_\Logs</code>). The browser asks once for permission to read it; nothing is uploaded except raiders, bosses and loot.</p>
+    <div class="rp-row"><button class="btn primary" id="pickFolder">Choose Logs folder</button><button class="btn" id="resume" hidden>Resume reading</button><span id="folderName" class="muted"></span></div>
+    <p class="muted small">In game: tick <b>System → Network → Advanced Combat Logging</b>, then type <code>/combatlog</code> and <code>/chatlog</code> when you zone into the raid.</p>
+  </div>
+
+  <div class="rp-card" id="runCard">
+    <h2>3 · Live</h2>
+    <div class="rp-stats">
+      <div><small>Status</small><b id="stStatus">Stopped</b></div>
+      <div><small>Combat log</small><b id="stCombat">—</b></div>
+      <div><small>Lines / second</small><b id="stRate">0</b></div>
+      <div><small>Raiders · bosses</small><b id="stUnits">0 · 0</b></div>
+      <div><small>Current pull</small><b id="stPull">—</b></div>
+      <div><small>Last sent</small><b id="stSent">—</b></div>
+    </div>
+    <div class="rp-row"><button class="btn primary" id="start" disabled>Start sending</button><button class="btn danger" id="stop" hidden>Stop</button>
+      <a class="btn" href="live.html" target="_blank" rel="noopener">Open live map ↗</a></div>
+    <p class="warn" id="hiddenWarn" hidden>This tab is hidden, so the browser may slow it down. Keep the Raid Logger in its own window that isn't minimised.</p>
+    <div id="sendErr" class="msg err" hidden></div>
+  </div>
+
+  <div class="rp-card">
+    <h2>Log check</h2>
+    <p class="muted">Reads the newest log already in your folder (nothing is sent) and tells you whether it has what the live map needs.</p>
+    <div class="rp-row"><button class="btn" id="checkBtn" disabled>Check my latest logs</button></div>
+    <div id="checkOut"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="js/config.js?v=ed4a872223"></script>
+<script src="js/vendor/supabase-2.120.0.min.js?v=54aa9c3d83"></script>
+<script src="js/raidparse.js?v=e3034c662f"></script>
+<script src="js/logger.js?v=977999156b"></script>
+</body>
+</html>

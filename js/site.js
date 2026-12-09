@@ -249,6 +249,14 @@ $("#applyForm").addEventListener("submit", async e => {
       $("#footerLogin").textContent = name ? "My Account (" + name + ")" : "My Account";
     }
   } catch (e) {}
+  /* a raid is live right now? show the pill in the top bar */
+  try {
+    if (SPStore.mode !== "demo" && SPStore.client) {
+      const cl = await SPStore.client();
+      const { count } = await cl.from("raid_live").select("unit", { count: "exact", head: true }).gte("updated_at", new Date(Date.now() - 60000).toISOString());
+      if (count) $("#livePill").hidden = false;
+    }
+  } catch (e) {}
   if (SPStore.mode === "demo") {
     const b = document.createElement("a"); b.className = "mode-badge"; b.href = "admin.html"; b.textContent = "Demo mode · Admin";
     document.body.appendChild(b);

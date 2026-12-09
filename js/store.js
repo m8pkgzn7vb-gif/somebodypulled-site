@@ -174,6 +174,15 @@
         if (a) await c.from("profiles").update({ last_seen_at: new Date().toISOString() }).eq("id", a.id);
         return a;
       },
+      async client() { return sb(); },
+      /* ---- live raid map ---- */
+      raidSupported: true,
+      async pairLogger(id, code) { const c = await sb(); return ok(await c.rpc("pair_logger", { lid: id, lcode: code })); },
+      async listLoggers() { const c = await sb(); return ok(await c.rpc("list_loggers")) || []; },
+      async unpairLogger(id) { const c = await sb(); ok(await c.rpc("unpair_logger", { lid: id })); },
+      async raidSessions() { const c = await sb(); return ok(await c.from("raid_sessions").select("*, raid_pulls(count), raid_loot(count)").order("last_at", { ascending: false }).limit(60)) || []; },
+      async archiveRaid(id, name) { const c = await sb(); ok(await c.rpc("archive_raid", { sid: id, aname: name })); },
+      async deleteRaid(id) { const c = await sb(); ok(await c.rpc("delete_raid", { sid: id })); },
       /* ---- WoW Forever characters (looked up by the database through Blizzard's API) ---- */
       wowSupported: true,
       async wowList() { const c = await sb(); const s = await this.session(); if (!s) return [];
@@ -350,6 +359,14 @@
                  twitch_name: u.twitch_name || null, twitch_login: u.twitch_login || null, twitch_avatar_url: null, twitch_linked: !!u.twitch_login, has_password: !!u.password, role: r ? r.name : null, role_id: u.role_id,
                  is_super: !!(r && r.is_super), permissions: r ? (r.is_super ? ALL_PERMS : r.permissions) : [] };
       },
+      async client() { return null; },
+      raidSupported: false,
+      async pairLogger() { deny("Pairing a Raid Logger works once the site is connected to Supabase."); },
+      async listLoggers() { return []; },
+      async unpairLogger() {},
+      async raidSessions() { return []; },
+      async archiveRaid() { deny("Works once the site is connected to Supabase."); },
+      async deleteRaid() { deny("Works once the site is connected to Supabase."); },
       /* ---- WoW Forever characters: demo makes up character details so the screens can be tried ---- */
       wowSupported: true,
       async wowList() { const id = getSess(); return sget("wow", []).filter(w => w.user_id === id).sort((a, b) => (b.is_main - a.is_main) || a.created_at.localeCompare(b.created_at)); },

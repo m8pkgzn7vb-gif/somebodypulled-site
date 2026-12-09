@@ -199,6 +199,7 @@ function navItems() {
   if (can("content.roster")) items.push({ id: "roster", label: "Roster & Raid Teams", icon: "⚑", grp: "Edit Website" });
   if (can("stream.manage")) items.push({ id: "stream", label: "Twitch Stream", icon: "▶", grp: "Edit Website" });
   if (can("applications.view")) items.push({ id: "applications", label: "Applications", icon: "✉", grp: "Guild" });
+  items.push({ id: "raids", label: "Raid nights", icon: "☠", grp: "Guild" });
   if (can("users.manage")) items.push({ id: "accounts", label: "Accounts", icon: "☻", grp: "Administration" });
   if (can("roles.manage")) items.push({ id: "ranks", label: "Ranks & Permissions", icon: "♛", grp: "Administration" });
   if (can("settings.manage")) items.push({ id: "settings", label: "Settings", icon: "⚙", grp: "Administration" });
@@ -243,7 +244,7 @@ function go(r, force) {
   $("#pageTitle").textContent = it ? it.label : "";
   $("#page").innerHTML = `<p class="muted">Loading…</p>`;
   window.scrollTo(0, 0);
-  const pages = { dashboard: pgDashboard, roster: pgRoster, stream: pgStream, applications: pgApps, accounts: pgAccounts, ranks: pgRanks, settings: pgSettings, me: pgMe };
+  const pages = { dashboard: pgDashboard, roster: pgRoster, stream: pgStream, applications: pgApps, accounts: pgAccounts, ranks: pgRanks, settings: pgSettings, me: pgMe, raids: pgRaids };
   (r.startsWith("edit-") ? () => pgSection(r.slice(5)) : pages[r])().catch(e => {
     $("#page").innerHTML = `<div class="msg err">${esc(e.message || e)}</div>`;
   });
@@ -337,6 +338,7 @@ async function pgDashboard() {
             <a href="./#roster" target="_blank"><span>⚑ Roster & Raid Teams</span><small>See who's in which raid team</small></a>
             <a href="./#raids" target="_blank"><span>☠ Raid Schedule</span><small>Raid nights and progression</small></a>
             <a href="./#accomplishments" target="_blank"><span>♛ Accomplishments</span><small>Kills, firsts and blunders</small></a>
+            <a data-go="raids"><span>☠ Raid nights</span><small>Live raid map, pair a Raid Logger</small></a>
             <a data-go="me"><span>✎ My Account</span><small>Name, linked accounts, password, two-factor</small></a>
           </div>
           ${ACC.has_password === false ? `<p class="help" style="margin:14px 0 0">Becoming an officer? Officer and admin ranks need an email account with a password — add one under <a data-go="me" style="cursor:pointer">My Account</a>.</p>` : ""}
@@ -784,6 +786,9 @@ async function pgSettings() {
     <div class="panelbox"><h2>Sign-in options</h2><p class="help">Controls how people sign in. Discord, Twitch, Google and Apple sign-in each also need their provider switched on in Supabase (Authentication → Providers) — only tick the ones you've set up.</p>
       <div class="fgrid" id="form"></div>
       <div class="savebar" style="position:static;padding:0"><button class="btn primary" id="save2">Save sign-in options</button></div></div>
+    <div class="panelbox"><h2>Live raid map</h2><p class="help">The live map (<a href="live.html" target="_blank" rel="noopener">live.html</a>) shows raiders and bosses sent by a paired Raid Logger, plus the night's loot. Members only unless you make it public.</p>
+      <div class="fgrid" id="liveForm"></div>
+      <div class="savebar" style="position:static;padding:0"><button class="btn primary" id="saveLive">Save live map options</button></div></div>
     <div class="panelbox"><h2>WoW Forever characters</h2><p class="help">Members link their characters under My Account; level, class, guild and portrait come from Blizzard's WoW Forever armory.
       Requiring the guild stops people claiming characters that aren't in the guild. Each character can only be linked to one site account.</p>
       <div class="fgrid" id="wowForm"></div>
@@ -806,6 +811,14 @@ async function pgSettings() {
   form._render(); bindForm(form, fields);
   saveHandler = async () => { try { await S.saveContent("auth", W); C.auth = clone(W); setDirty(false); toast("Sign-in options saved"); } catch (e) { toast("Save failed: " + e.message, 5000); } };
   $("#save2").addEventListener("click", saveHandler);
+  const liveFields = [
+    { key: "liveMapPublic", label: "Anyone can watch the live map (not just members)", type: "bool", w: 3 },
+    { key: "liveMapHideNames", label: "Hide raider names from non-members", type: "bool", w: 3 },
+  ];
+  const lf = $("#liveForm");
+  lf._render = () => { lf.innerHTML = liveFields.map(f => fieldHTML(f, W[f.key], f.key)).join(""); };
+  lf._render(); bindForm(lf, liveFields);
+  $("#saveLive").addEventListener("click", saveHandler);
   const wf = $("#wowForm");
   wf._render = () => { wf.innerHTML = wowFields.map(f => fieldHTML(f, W[f.key], f.key)).join(""); };
   wf._render(); bindForm(wf, wowFields);
@@ -822,6 +835,65 @@ async function pgSettings() {
     const v = $("#hook").value.trim();
     if (v && !/^https:\/\/(discord|discordapp)\.com\/api\/webhooks\//.test(v)) return toast("That isn't a Discord webhook URL", 4000);
     try { await S.setPrivate("discord_webhook", v || null); toast(v ? "Webhook saved — new applications will post to Discord" : "Webhook removed"); } catch (e) { toast(e.message, 5000); } });
+}
+
+/* ======================= RAID NIGHTS ======================= */
+async function pgRaids() {
+  const officer = can("users.manage") || can("content.raids");
+  const page = $("#page");
+  const fmt = d => d ? new Date(d).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "—";
+  page.innerHTML = `
+    <div class="panelbox"><h2>Live raid map</h2><p class="help">During a raid, one raider runs the Raid Logger on their gaming PC and everyone else watches the live map: raiders, bosses and the loot that drops.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn primary" href="live.html" target="_blank" rel="noopener">Open live map ↗</a><a class="btn" href="logger.html" target="_blank" rel="noopener">Open Raid Logger ↗</a></div></div>
+    <div class="panelbox"><h2>Add a logger</h2><p class="help">On the gaming PC, open the Raid Logger (Chrome or Edge). It shows a <b>Logger ID</b> and a <b>code</b> that changes every few minutes. Enter both here to pair it with your account for 12 hours.</p>
+      <form id="pairForm" class="fgrid"><label class="field w2"><span>Logger ID</span><input class="inp" id="pairId" placeholder="LG-XXXXXX" autocomplete="off" spellcheck="false" autocapitalize="characters"></label>
+        <label class="field w2"><span>Code</span><input class="inp" id="pairCode" placeholder="6 letters / numbers" maxlength="6" autocomplete="off" spellcheck="false" autocapitalize="characters"></label>
+        <div class="field w2"><span>&nbsp;</span><button class="btn primary" type="submit">Pair logger</button></div></form></div>
+    <div class="panelbox"><h2>${officer ? "Paired loggers" : "Your paired loggers"}</h2><div id="lgList"><p class="muted">Loading…</p></div></div>
+    <div class="panelbox"><h2>Raid nights</h2><p class="help">Raid data is deleted after 30 days.${officer ? " Save a night to the archive to keep it." : " Officers can save nights to the archive."}</p><div id="rsList"><p class="muted">Loading…</p></div></div>`;
+  $("#pairForm").addEventListener("submit", async e => {
+    e.preventDefault(); const b = e.target.querySelector("button"); b.disabled = true;
+    try { await S.pairLogger($("#pairId").value, $("#pairCode").value); toast("Logger paired — it can start sending"); $("#pairCode").value = ""; drawLoggers(); }
+    catch (err) { toast(err.message, 6000); }
+    b.disabled = false;
+  });
+  const drawLoggers = async () => {
+    const box = $("#lgList");
+    try {
+      const ls = await S.listLoggers();
+      box.innerHTML = ls.length ? `<table class="tbl"><thead><tr><th>Logger</th><th>Paired to</th><th>Until</th><th>Last sent</th><th></th></tr></thead><tbody>${ls.map(l => `<tr>
+          <td><code>${esc(l.id)}</code></td><td>${esc(l.paired_name || "—")}${l.mine ? ' <span class="you">YOU</span>' : ""}</td><td>${fmt(l.paired_until)}</td><td>${fmt(l.last_push)}</td>
+          <td><button class="btn sm danger" data-unpair="${esc(l.id)}">Revoke</button></td></tr>`).join("")}</tbody></table>`
+        : `<p class="muted" style="margin:0">${S.raidSupported ? "No loggers paired right now." : "Available once the site is connected to the database (not in demo mode)."}</p>`;
+      $$("[data-unpair]", box).forEach(b => b.addEventListener("click", async () => {
+        if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = "Click again"; return; }
+        try { await S.unpairLogger(b.dataset.unpair); toast("Logger revoked"); drawLoggers(); } catch (e) { toast(e.message, 5000); } }));
+    } catch (e) { box.innerHTML = `<div class="msg err">${esc(e.message)}</div>`; }
+  };
+  const drawSessions = async () => {
+    const box = $("#rsList");
+    try {
+      const rs = await S.raidSessions();
+      const n = (r, k) => (r[k] && r[k][0] && r[k][0].count) || 0;
+      box.innerHTML = rs.length ? `<table class="tbl"><thead><tr><th>Night</th><th>Where</th><th>Pulls</th><th>Drops</th><th>Kept</th>${officer ? "<th></th>" : ""}</tr></thead><tbody>${rs.map(r => {
+          const left = Math.max(0, 30 - Math.floor((Date.now() - new Date(r.last_at)) / 864e5));
+          return `<tr data-id="${esc(r.id)}"><td>${fmt(r.started_at)}${r.archive_name ? `<small style="display:block;color:var(--gold-hi)">${esc(r.archive_name)}</small>` : ""}</td><td>${esc(r.zone || "—")}</td><td>${n(r, "raid_pulls")}</td><td>${n(r, "raid_loot")}</td>
+            <td>${r.archived ? '<span class="mfa-on">ARCHIVED</span>' : `${left} day${left === 1 ? "" : "s"} left`}</td>
+            ${officer ? `<td style="white-space:nowrap">${r.archived ? '<button class="btn sm" data-unarch>Unarchive</button>' : '<button class="btn sm" data-arch>Save to archive</button>'} <button class="btn sm danger" data-del>Delete</button></td>` : ""}</tr>`; }).join("")}</tbody></table>`
+        : `<p class="muted" style="margin:0">No raid nights recorded yet.</p>`;
+      $$("tr[data-id]", box).forEach(tr => {
+        const id = tr.dataset.id, a = $("[data-arch]", tr), u = $("[data-unarch]", tr), d = $("[data-del]", tr);
+        a && a.addEventListener("click", async () => {
+          const name = prompt("Name this raid night for the archive (e.g. First Onyxia kill):"); if (name === null) return;
+          try { await S.archiveRaid(id, name.trim() || "Archived raid"); toast("Saved to the archive"); drawSessions(); } catch (e) { toast(e.message, 5000); } });
+        u && u.addEventListener("click", async () => { try { await S.archiveRaid(id, null); toast("Removed from the archive — deleted after 30 days"); drawSessions(); } catch (e) { toast(e.message, 5000); } });
+        d && d.addEventListener("click", async () => {
+          if (!d.dataset.armed) { d.dataset.armed = 1; d.textContent = "Click again"; return; }
+          try { await S.deleteRaid(id); toast("Raid night deleted"); drawSessions(); } catch (e) { toast(e.message, 5000); } });
+      });
+    } catch (e) { box.innerHTML = `<div class="msg err">${esc(e.message)}</div>`; }
+  };
+  drawLoggers(); drawSessions();
 }
 
 async function pgMe() {
