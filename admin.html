@@ -22,7 +22,7 @@
     <div id="authMsg"></div>
 
     <form id="loginForm">
-      <label class="field"><span>Email</span><input name="email" type="email" autocomplete="username" required></label>
+      <label class="field"><span>Email or username</span><input name="email" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
       <label class="field"><span>Password</span><input name="password" type="password" autocomplete="current-password" required></label>
       <div class="captcha" data-captcha></div>
       <button class="btn primary block" type="submit">Sign In</button>
@@ -30,7 +30,8 @@
 
     <form id="signupForm" class="hide">
       <label class="field"><span>Display name</span><input name="name" maxlength="40" required placeholder="Your character name"></label>
-      <label class="field"><span>Email</span><input name="email" type="email" autocomplete="username" required></label>
+      <label class="field"><span>Username</span><input name="username" maxlength="20" pattern="[A-Za-z0-9_.\-]{3,20}" autocomplete="username" autocapitalize="none" spellcheck="false" required placeholder="e.g. richtwo"><small>3–20 letters, numbers, _ . or - — you can sign in with this instead of your email</small></label>
+      <label class="field"><span>Email</span><input name="email" type="email" autocomplete="email" required></label>
       <label class="field"><span>Password</span><input name="password" type="password" minlength="8" autocomplete="new-password" required><small>At least 8 characters</small></label>
       <div class="captcha" data-captcha></div>
       <button class="btn primary block" type="submit">Create Account</button>
@@ -63,7 +64,7 @@
     </div>
     <div class="demo-box hide" id="demoBox">
       <b>Demo mode</b> — no database is connected, so everything saves in this browser only.<br>
-      Sign in as Super Admin: <code>admin@demo.gg</code> / <code>demo</code><br>
+      Sign in as Super Admin: <code>admin@demo.gg</code> or <code>guildmaster</code> / <code>demo</code><br>
       Other demo accounts: <code>officer@demo.gg</code>, <code>healer@demo.gg</code>, <code>newbie@demo.gg</code> (password <code>demo</code>)
     </div>
     <p style="text-align:center;margin:16px 0 0"><a href="./" style="font-size:15px">← Back to the website</a></p>

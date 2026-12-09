@@ -56,11 +56,26 @@
       /* ---- auth ---- */
       async session() { const c = await sb(); return (await c.auth.getSession()).data.session; },
       onAuth(cb) { sb().then(c => c.auth.onAuthStateChange((_e, s) => cb(s))); },
-      async signIn(email, password, captchaToken) { const c = await sb(); ok(await c.auth.signInWithPassword({ email, password, options: captchaToken ? { captchaToken } : undefined })); },
-      async signUp(email, password, displayName, captchaToken) {
+      async signIn(identifier, password, captchaToken) {
         const c = await sb();
+        let email = String(identifier).trim();
+        if (!email.includes("@")) {          // username → look up the e-mail (only works with the right password)
+          const em = ok(await c.rpc("email_for_login", { u: email, pw: password }));
+          if (!em) throw new Error("Invalid username or password");
+          email = em;
+        }
+        ok(await c.auth.signInWithPassword({ email, password, options: captchaToken ? { captchaToken } : undefined }));
+      },
+      async usernameAvailable(u) { const c = await sb(); return !!ok(await c.rpc("username_available", { u })); },
+      async updateMyUsername(u) {
+        const c = await sb(); const s = await this.session();
+        ok(await c.from("profiles").update({ username: u || null }).eq("id", s.user.id));
+      },
+      async signUp(email, password, displayName, captchaToken, username) {
+        const c = await sb();
+        if (username && !ok(await c.rpc("username_available", { u: username }))) throw new Error("That username is taken or not allowed");
         const data = ok(await c.auth.signUp({ email, password, options: {
-          data: { display_name: displayName }, captchaToken,
+          data: { display_name: displayName, username: username || null }, captchaToken,
           emailRedirectTo: location.origin + location.pathname } }));
         return { needsConfirm: !data.session };
       },
@@ -78,11 +93,14 @@
       mfaSupported: true,
       async aal() { const c = await sb(); return ok(await c.auth.mfa.getAuthenticatorAssuranceLevel()); },
       async mfaFactors() { const c = await sb(); const d = ok(await c.auth.mfa.listFactors()); return (d.totp || []).filter(f => f.status === "verified"); },
-      async mfaEnroll() {
+      async mfaEnroll(name) {
         const c = await sb();
         const all = ok(await c.auth.mfa.listFactors()).all || [];
         for (const f of all.filter(f => f.status !== "verified")) await c.auth.mfa.unenroll({ factorId: f.id });
-        const d = ok(await c.auth.mfa.enroll({ factorType: "totp", friendlyName: "Authenticator " + new Date().toISOString().slice(0, 16) }));
+        const taken = new Set(all.filter(f => f.status === "verified").map(f => (f.friendly_name || "").toLowerCase()));
+        let nm = (name || "Authenticator").trim().slice(0, 40) || "Authenticator", base = nm, n = 2;
+        while (taken.has(nm.toLowerCase())) nm = `${base} ${n++}`;
+        const d = ok(await c.auth.mfa.enroll({ factorType: "totp", friendlyName: nm }));
         return { factorId: d.id, qr: d.totp.qr_code, secret: d.totp.secret };
       },
       async mfaVerify(factorId, code) { const c = await sb(); ok(await c.auth.mfa.challengeAndVerify({ factorId, code: String(code).replace(/\s/g, "") })); },
@@ -130,7 +148,7 @@
 
   /* =================== DEMO (this browser only) =================== */
   function demoStore() {
-    const K = "spdemo2:";
+    const K = "spdemo3:";
     const get = (k, d) => { try { const v = localStorage.getItem(K + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
     const set = (k, v) => { try { localStorage.setItem(K + k, JSON.stringify(v)); } catch (e) {} };
     const uid = () => Math.random().toString(36).slice(2, 10);
@@ -169,10 +187,10 @@
       const now = Date.now();
       sset("roles", roles);
       sset("users", [
-        { id: "demo-super", email: "admin@demo.gg", password: "demo", display_name: "Guild Master", provider: "email", role_id: superR.id, active: true, created_at: new Date(now - 864e5 * 30).toISOString() },
-        { id: uid(), email: "officer@demo.gg", password: "demo", display_name: "Raidleaderbob", provider: "discord", role_id: rl.id, active: true, created_at: new Date(now - 864e5 * 12).toISOString() },
-        { id: uid(), email: "healer@demo.gg", password: "demo", display_name: "Holyheals", provider: "email", role_id: off.id, active: true, created_at: new Date(now - 864e5 * 6).toISOString() },
-        { id: uid(), email: "newbie@demo.gg", password: "demo", display_name: "Pullsalot", provider: "email", role_id: mem0.id, active: true, created_at: new Date(now - 864e5).toISOString() },
+        { id: "demo-super", email: "admin@demo.gg", username: "guildmaster", password: "demo", display_name: "Guild Master", provider: "email", role_id: superR.id, active: true, created_at: new Date(now - 864e5 * 30).toISOString() },
+        { id: uid(), email: "officer@demo.gg", username: "raidleaderbob", password: "demo", display_name: "Raidleaderbob", provider: "discord", role_id: rl.id, active: true, created_at: new Date(now - 864e5 * 12).toISOString() },
+        { id: uid(), email: "healer@demo.gg", username: "holyheals", password: "demo", display_name: "Holyheals", provider: "email", role_id: off.id, active: true, created_at: new Date(now - 864e5 * 6).toISOString() },
+        { id: uid(), email: "newbie@demo.gg", username: "pullsalot", password: "demo", display_name: "Pullsalot", provider: "email", role_id: mem0.id, active: true, created_at: new Date(now - 864e5).toISOString() },
       ]);
       sset("apps", [
         { id: 2, created_at: new Date(now - 36e5 * 3).toISOString(), name: "Frostyfingers", cls: "Mage", level: 58, discord: "frosty#0420", about: "Arcane mage, BRD farm veteran, can raid Tue/Thu.", status: "new", notes: null },
@@ -205,17 +223,19 @@
       onAuth(cb) { listeners.push(cb); },
       async signIn(email, password) {
         await wait(300);
-        const u = sget("users", []).find(x => x.email.toLowerCase() === String(email).toLowerCase().trim());
-        if (!u || u.password !== password) deny("Invalid login credentials");
+        const id = String(email).toLowerCase().trim();
+        const u = sget("users", []).find(x => x.email.toLowerCase() === id || (x.username || "").toLowerCase() === id);
+        if (!u || u.password !== password) deny(id.includes("@") ? "Invalid login credentials" : "Invalid username or password");
         if (!u.active) deny("This account has been disabled");
         sset("session", u.id); fire();
       },
-      async signUp(email, password, displayName) {
+      async signUp(email, password, displayName, _captcha, username) {
         await wait(300);
         const users = sget("users", []);
         if (users.some(x => x.email.toLowerCase() === email.toLowerCase())) deny("An account with that email already exists");
+        if (username && !(await this.usernameAvailable(username))) deny("That username is taken or not allowed");
         const def = sget("roles", []).find(r => r.is_default);
-        const u = { id: uid(), email, password, display_name: displayName || email.split("@")[0], provider: "email", role_id: def && def.id, active: true, created_at: new Date().toISOString() };
+        const u = { id: uid(), email, username: username || null, password, display_name: displayName || email.split("@")[0], provider: "email", role_id: def && def.id, active: true, created_at: new Date().toISOString() };
         users.push(u); sset("users", users); sset("session", u.id); fire();
         return { needsConfirm: false };
       },
@@ -231,10 +251,18 @@
       async signOut() { sset("session", null); fire(); },
       async access() {
         const u = me(); if (!u) return null; const r = roleOf(u);
-        return { id: u.id, email: u.email, display_name: u.display_name, active: u.active, role: r ? r.name : null, role_id: u.role_id,
+        return { id: u.id, email: u.email, username: u.username || null, display_name: u.display_name, active: u.active, role: r ? r.name : null, role_id: u.role_id,
                  is_super: !!(r && r.is_super), permissions: r ? (r.is_super ? ALL_PERMS : r.permissions) : [] };
       },
       async updateMyName(name) { const users = sget("users", []); users.find(x => x.id === sget("session")).display_name = name; sset("users", users); },
+      async usernameAvailable(u) {
+        return /^[A-Za-z0-9_.-]{3,20}$/.test(u || "") && !sget("users", []).some(x => (x.username || "").toLowerCase() === u.toLowerCase());
+      },
+      async updateMyUsername(u) {
+        const users = sget("users", []); const me0 = users.find(x => x.id === sget("session"));
+        if (u && (me0.username || "").toLowerCase() !== u.toLowerCase() && !(await this.usernameAvailable(u))) deny("That username is taken or not allowed");
+        me0.username = u || null; sset("users", users);
+      },
       async submitApplication(app) {
         await wait(300);
         const apps = sget("apps", []); const id = apps.reduce((m, a) => Math.max(m, a.id), 0) + 1;

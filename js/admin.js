@@ -75,7 +75,7 @@ $("#loginForm").addEventListener("submit", e => { e.preventDefault(); const f = 
   busy(e.target, async () => { await S.signIn(f.get("email").trim(), f.get("password"), captchaToken(e.target)); await enter(); }); });
 $("#signupForm").addEventListener("submit", e => { e.preventDefault(); const f = new FormData(e.target);
   busy(e.target, async () => {
-    const r = await S.signUp(f.get("email").trim(), f.get("password"), f.get("name").trim(), captchaToken(e.target));
+    const r = await S.signUp(f.get("email").trim(), f.get("password"), f.get("name").trim(), captchaToken(e.target), f.get("username").trim());
     if (r.needsConfirm) { setAuthMode("login"); msg($("#authMsg"), "ok", "Account created! Check your email to confirm it, then sign in."); }
     else await enter();
   }); });
@@ -105,9 +105,9 @@ async function enter() {
 }
 
 /* ======================= TWO-FACTOR ======================= */
-function enrollWidget(box, onDone) {
+function enrollWidget(box, onDone, defaultName) {
   box.innerHTML = `<p class="muted">Setting up…</p>`;
-  S.mfaEnroll().then(e => {
+  S.mfaEnroll(defaultName || "Phone").then(e => {
     box.innerHTML = `<ol style="margin:0 0 10px 18px;padding:0;font-size:16px">
         <li>Open an authenticator app (Google Authenticator, Microsoft Authenticator, Authy, 1Password…)</li>
         <li>Scan this code, or type the key below</li><li>Enter the 6-digit code it shows</li></ol>
@@ -131,12 +131,13 @@ async function showMfa(kind) {
   const done = async () => { toast("Two-factor verified"); await enter(); };
   if (kind === "challenge") {
     $("#authTitle").textContent = "Two-Factor Check"; $("#authSub").textContent = "Enter the code from your authenticator app";
-    const f = (await S.mfaFactors())[0];
-    v.innerHTML = `<label class="field"><span>6-digit code</span><input class="inp code-inp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" id="mfaCode"></label>
+    const fs = await S.mfaFactors();
+    v.innerHTML = `${fs.length > 1 ? `<label class="field"><span>Authenticator</span><select class="inp" id="mfaWhich">${fs.map(x => `<option value="${esc(x.id)}">${esc(x.friendly_name || "Authenticator")}</option>`).join("")}</select></label>` : ""}
+      <label class="field"><span>6-digit code</span><input class="inp code-inp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" id="mfaCode"></label>
       <button class="btn primary block" id="mfaGo">Verify</button><div id="mfaMsg" style="margin-top:10px"></div>
       <p style="text-align:center;margin:14px 0 0"><a id="mfaOut" style="cursor:pointer;font-size:15px">Sign out</a></p>`;
     const go2 = async () => { $("#mfaGo").disabled = true;
-      try { await S.mfaVerify(f.id, $("#mfaCode").value); await done(); }
+      try { await S.mfaVerify($("#mfaWhich") ? $("#mfaWhich").value : fs[0].id, $("#mfaCode").value); await done(); }
       catch (e) { msg($("#mfaMsg"), "err", "That code didn't work — try the newest one."); $("#mfaGo").disabled = false; } };
     $("#mfaGo").addEventListener("click", go2); $("#mfaCode").addEventListener("keydown", e => e.key === "Enter" && go2()); $("#mfaCode").focus();
   } else {
@@ -626,7 +627,7 @@ async function pgAccounts() {
       ${users.map(u => {
         const r = roles.find(x => x.id === u.role_id); const lockSuper = r && r.is_super && !ACC.is_super;
         return `<tr data-id="${esc(u.id)}">
-          <td class="who-cell"><b>${esc(u.display_name || "—")}</b>${u.id === ACC.id ? '<span class="you">YOU</span>' : ""}<small>${esc(u.email || "")}</small></td>
+          <td class="who-cell"><b>${esc(u.display_name || "—")}</b>${u.id === ACC.id ? '<span class="you">YOU</span>' : ""}<small>${u.username ? "@" + esc(u.username) + " · " : ""}${esc(u.email || "")}</small></td>
           <td><span class="prov ${esc(u.provider === "discord" ? "discord" : "email")}">${u.provider === "discord" ? "Discord" : "Email + password"}</span></td>
           <td><select class="inp" data-role ${lockSuper ? "disabled" : ""}>
             <option value="">— No rank —</option>
@@ -735,7 +736,9 @@ async function pgMe() {
   $("#page").innerHTML = `
     <div class="panelbox"><h2>Profile</h2>
       <div class="fgrid"><label class="field w3"><span>Display name</span><input class="inp" id="myName" maxlength="40" value="${esc(ACC.display_name || "")}"></label>
-      <label class="field w3"><span>Email</span><input class="inp" value="${esc(ACC.email || "")}" disabled></label></div>
+      <label class="field w3"><span>Email</span><input class="inp" value="${esc(ACC.email || "")}" disabled></label>
+      <label class="field w3"><span>Username (sign in with this or your email)</span><input class="inp" id="myUser" maxlength="20" autocapitalize="none" spellcheck="false" value="${esc(ACC.username || "")}" placeholder="pick a username"></label>
+      <div class="field w3"><span>&nbsp;</span><button class="btn" id="saveUser" style="justify-self:start">Save username</button></div></div>
       <p class="help">Rank: <span class="rank-pill ${ACC.is_super ? "super" : ""}">${esc(ACC.role || "No rank")}</span></p>
       <div style="display:flex;justify-content:flex-end"><button class="btn" id="saveName">Save name</button></div></div>
     <div class="panelbox"><h2>Change password</h2>
@@ -747,20 +750,33 @@ async function pgMe() {
   const drawMfa = async () => {
     if (!S.mfaSupported) { box.innerHTML = `<p class="muted" style="margin:0">Available once the site is connected to the database (not in demo mode).</p>`; return; }
     const fs = await S.mfaFactors();
-    if (fs.length) {
-      box.innerHTML = `<p style="margin:0 0 10px"><span class="mfa-on">✓ ON</span> — authenticator app connected.</p>
-        ${ACC.is_super ? `<p class="help" style="margin:0">Required for Super Admin accounts, so it can't be turned off here. Lost your phone? Remove the factor in Supabase → Authentication → Users.</p>`
-          : `<button class="btn sm danger" id="mfaRemove">Turn off two-factor</button>`}`;
-      const rm = $("#mfaRemove");
-      rm && rm.addEventListener("click", async () => {
-        if (!rm.dataset.armed) { rm.dataset.armed = 1; rm.textContent = "Click again to turn off"; return; }
-        try { await S.mfaRemove(fs[0].id); toast("Two-factor turned off"); drawMfa(); } catch (e) { toast(e.message, 5000); } });
-    } else {
-      box.innerHTML = `<p style="margin:0 0 10px"><span class="mfa-off">OFF</span></p><button class="btn primary" id="mfaOn">Turn on two-factor</button><div id="mfaEnroll" style="max-width:380px"></div>`;
-      $("#mfaOn").addEventListener("click", () => { $("#mfaOn").remove(); enrollWidget($("#mfaEnroll"), async () => { toast("Two-factor is on"); ACC = await S.access(); drawMfa(); }); });
-    }
+    const lockLast = ACC.is_super && fs.length <= 1;
+    box.innerHTML = `${fs.length ? `<p style="margin:0 0 10px"><span class="mfa-on">✓ ON</span> — ${fs.length} authenticator${fs.length > 1 ? "s" : ""} connected.
+        ${fs.length < 2 ? "Add a backup so a lost phone can't lock you out." : ""}</p>
+      <table class="tbl" style="margin-bottom:12px"><thead><tr><th>Authenticator</th><th>Added</th><th></th></tr></thead><tbody>
+      ${fs.map(f => `<tr><td><b>${esc(f.friendly_name || "Authenticator")}</b></td><td>${fmtDate(f.created_at)}</td>
+        <td style="text-align:right">${lockLast ? `<span class="muted" style="font-size:14px">Required for Super Admin</span>` : `<button class="btn sm danger" data-rmf="${esc(f.id)}">Remove</button>`}</td></tr>`).join("")}
+      </tbody></table>` : `<p style="margin:0 0 10px"><span class="mfa-off">OFF</span></p>`}
+      <div class="fgrid" id="addRow"><label class="field w3"><span>${fs.length ? "Backup authenticator name" : "Authenticator name"}</span>
+        <input class="inp" id="mfaName" maxlength="40" value="${fs.length ? "Backup" : "Phone"}" placeholder="e.g. Phone, 1Password, Tablet"></label>
+        <div class="field w3"><span>&nbsp;</span><button class="btn ${fs.length ? "" : "primary"}" id="mfaAdd" style="justify-self:start">${fs.length ? "+ Add backup authenticator" : "Turn on two-factor"}</button></div></div>
+      <div id="mfaEnroll" style="max-width:380px"></div>
+      ${ACC.is_super ? `<p class="help" style="margin:10px 0 0">Super Admins must keep at least one. Lost every device? Remove the factors in Supabase → Authentication → Users.</p>` : ""}`;
+    $$("[data-rmf]", box).forEach(b => b.addEventListener("click", async () => {
+      if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = "Click again"; setTimeout(() => { delete b.dataset.armed; b.textContent = "Remove"; }, 3000); return; }
+      try { await S.mfaRemove(b.dataset.rmf); toast("Authenticator removed"); ACC = await S.access(); drawMfa(); } catch (e) { toast(e.message, 5000); } }));
+    $("#mfaAdd").addEventListener("click", () => {
+      const nm = $("#mfaName").value.trim() || (fs.length ? "Backup" : "Phone");
+      $("#addRow").remove();
+      enrollWidget($("#mfaEnroll"), async () => { toast(fs.length ? "Backup authenticator added" : "Two-factor is on"); ACC = await S.access(); drawMfa(); }, nm);
+    });
   };
   drawMfa().catch(e => (box.innerHTML = `<div class="msg err">${esc(e.message)}</div>`));
+  $("#saveUser").addEventListener("click", async () => {
+    const u = $("#myUser").value.trim();
+    if (u && !/^[A-Za-z0-9_.-]{3,20}$/.test(u)) return toast("Usernames are 3–20 letters, numbers, _ . or -", 4000);
+    try { await S.updateMyUsername(u); ACC.username = u || null; toast(u ? `Username set — you can sign in as “${u}”` : "Username removed"); }
+    catch (e) { toast(/duplicate|taken|unique/i.test(e.message) ? "That username is already taken" : e.message, 4000); } });
   $("#saveName").addEventListener("click", async () => {
     const n = $("#myName").value.trim(); if (!n) return toast("Name can't be empty");
     try { await S.updateMyName(n); ACC.display_name = n; buildNav(); toast("Name saved"); } catch (e) { toast(e.message, 4000); } });

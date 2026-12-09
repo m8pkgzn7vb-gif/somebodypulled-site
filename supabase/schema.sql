@@ -59,6 +59,20 @@ create table if not exists public.private_settings (
   value jsonb
 );
 
+-- Usernames (optional sign-in name; 3-20 letters, numbers, _ . -)
+alter table public.profiles add column if not exists username text;
+do $$ begin
+  alter table public.profiles add constraint profiles_username_format
+    check (username is null or username ~ '^[A-Za-z0-9_.-]{3,20}$');
+exception when duplicate_object then null; end $$;
+create unique index if not exists profiles_username_unique on public.profiles (lower(username));
+
+-- Failed username sign-ins (for lockout); no policies = only server functions can touch it
+create table if not exists public.login_attempts (
+  username text not null,
+  at       timestamptz not null default now()
+);
+
 -- ---------------------------------------------------------------------
 -- Seed ranks + super admin e-mail
 -- ---------------------------------------------------------------------
@@ -115,7 +129,7 @@ $$;
 create or replace function public.my_access() returns jsonb
 language sql stable security definer set search_path = public, auth as $$
   select jsonb_build_object(
-    'id', pr.id, 'email', pr.email, 'display_name', pr.display_name, 'active', pr.active,
+    'id', pr.id, 'email', pr.email, 'username', pr.username, 'display_name', pr.display_name, 'active', pr.active,
     'role', r.name, 'role_id', r.id, 'is_super', coalesce(r.is_super,false),
     'aal', coalesce(auth.jwt()->>'aal','aal1'),
     'has_mfa', exists (select 1 from auth.mfa_factors f where f.user_id = pr.id and f.status = 'verified'),
@@ -134,15 +148,21 @@ language plpgsql security definer set search_path = public as $$
 declare
   super_email text;
   rid uuid;
+  uname text;
 begin
+  uname := nullif(trim(new.raw_user_meta_data->>'username'), '');
+  if uname is not null and (uname !~ '^[A-Za-z0-9_.-]{3,20}$'
+       or exists (select 1 from profiles where lower(username) = lower(uname))) then
+    uname := null;
+  end if;
   select value #>> '{}' into super_email from private_settings where key = 'super_admin_email';
   if super_email is not null and lower(new.email) = lower(super_email) then
     select id into rid from roles where is_super order by rank desc limit 1;
   else
     select id into rid from roles where is_default order by rank limit 1;
   end if;
-  insert into profiles (id, email, display_name, provider, role_id)
-  values (new.id, new.email,
+  insert into profiles (id, email, username, display_name, provider, role_id)
+  values (new.id, new.email, uname,
           left(coalesce(new.raw_user_meta_data->>'display_name', new.raw_user_meta_data->>'full_name',
                         new.raw_user_meta_data->>'name', split_part(new.email,'@',1)), 40),
           coalesce(new.raw_app_meta_data->>'provider','email'),
@@ -154,6 +174,47 @@ end $$;
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created after insert on auth.users
   for each row execute function public.handle_new_user();
+
+-- ---------------------------------------------------------------------
+-- Username sign-in
+-- ---------------------------------------------------------------------
+create or replace function public.username_available(u text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce(u ~ '^[A-Za-z0-9_.-]{3,20}$', false)
+     and not exists (select 1 from profiles where lower(username) = lower(u));
+$$;
+
+-- Returns the account's e-mail ONLY when the username + password are correct,
+-- so the browser can then sign in normally. 5 wrong tries = 15 minute lockout.
+create or replace function public.email_for_login(u text, pw text) returns text
+language plpgsql volatile security definer set search_path = public, extensions, auth as $$
+declare em text; hash text; fails int;
+begin
+  if u is null or pw is null or length(u) > 40 or length(pw) > 200 then return null; end if;
+  delete from login_attempts where at < now() - interval '1 day';
+  select count(*) into fails from login_attempts
+    where username = lower(u) and at > now() - interval '15 minutes';
+  if fails >= 5 then
+    raise exception 'Too many sign-in attempts for this username. Try again in 15 minutes.';
+  end if;
+  select au.email, au.encrypted_password into em, hash
+    from profiles p join auth.users au on au.id = p.id
+   where lower(p.username) = lower(u) and p.active;
+  if hash is null or hash = '' then
+    perform crypt(pw, gen_salt('bf'));        -- same work either way (no timing hints)
+    insert into login_attempts(username) values (lower(u));
+    return null;
+  end if;
+  if crypt(pw, hash) <> hash then
+    insert into login_attempts(username) values (lower(u));
+    return null;
+  end if;
+  return em;
+end $$;
+
+revoke all on function public.email_for_login(text, text) from public;
+grant execute on function public.email_for_login(text, text) to anon, authenticated;
+grant execute on function public.username_available(text) to anon, authenticated;
 
 -- ---------------------------------------------------------------------
 -- Guard rails on accounts
@@ -298,6 +359,7 @@ alter table public.profiles         enable row level security;
 alter table public.site_content     enable row level security;
 alter table public.applications     enable row level security;
 alter table public.private_settings enable row level security;
+alter table public.login_attempts   enable row level security;
 
 -- site content: everyone reads, editors write their sections
 drop policy if exists content_read   on public.site_content;
