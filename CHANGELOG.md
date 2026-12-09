@@ -1,0 +1,36 @@
+# Changelog
+
+Every change to [somebodypulled.gg](https://somebodypulled.gg), newest first. Times are Central (CST).
+
+**Keep this up to date:** every commit or merged pull request that changes the site adds a line at the top of
+today's section: time · area · what changed · commit. Database changes also say whether `supabase/schema.sql`
+needs to be re-run in Supabase.
+
+## 2026-12-08
+
+| Time | Area | Change | Commit |
+| --- | --- | --- | --- |
+| 9:27 PM | Docs | Added this changelog; added CLAUDE.md with the build and changelog rules | — |
+| 9:18 PM | Security | Merged PR #1 with follow-ups: Google and Apple sign-ups obey the switches, IP hashes use a server-only secret, one username is capped at 30 wrong tries an hour across all IPs. **Database re-run done.** | a5040c5 |
+| 8:59 PM | Security | PR #1 by vyrulow: 3 applications per IP an hour, per-IP sign-in lockouts, sign-up switches enforced by the database, raid teams capped at 40 slots, Super Admin email kept on re-runs | 9466042 |
+| 8:57 PM | Login | Google, Apple and Twitch row under the login box; one Linked accounts panel in My Account; sign-in badges on the Accounts page. **Database re-run done.** | 8c86f49 |
+| 8:51 PM | Design | Animated crest (entrance, float, mouse tilt, firelight, gold light sweep) with turning rays, drifting smoke and rising embers; off for reduced-motion devices | 95d6947 |
+| 8:42 PM | Login | Sign in or join with Twitch; link it from My Account; Twitch channel shown on member profiles. **Database re-run done.** | b062345 |
+| 8:32 PM | Login | Sign-in saved in the browser and shared across tabs; kept 60 days by default; offline notice; privacy page updated | 1d085e5 |
+| 8:06 PM | Admin | Settings wording | 43b6ce0 |
+| 7:46 PM | Login | Join with Discord makes a Member account; officer and admin ranks need an email account with a password. **Database re-run done.** | 8cf22f7 |
+| 7:40 PM | Fix | CSS and JS links carry a version stamp so browsers never mix old and new files | 0a48dea |
+| 7:39 PM | Login | Remember this computer for 60 days | 6202edf |
+| 7:36 PM | Wording | Member Login wording on the roster link and stream note | 245367c |
+| 7:35 PM | Wording | Officer Login renamed Member Login | 380b91c |
+| 7:31 PM | Login | Sign in with Discord; link or unlink it in My Account; Discord name and avatar shown | bcf91d1 |
+| 7:27 PM | Login | Sign in with a username; backup authenticator apps for two-factor | 8b5d2d9 |
+| 7:12 PM | Security | Secure-only loading restored once HTTPS was enforced | 070d169 |
+| 6:56 PM | Fix | Site loaded white and unstyled before the HTTPS certificate existed; secure-only loading paused | 5946d46 |
+| 6:55 PM | Stream | Twitch channel realwtfrichard connected to the stream embed | 3115271 |
+| 6:54 PM | Security | Hardening: content security policy, self-hosted Supabase library, two-factor login, application spam limits, anti-framing, privacy page | 8889ede |
+| 6:10 PM | Roster | Roster tab: guild roster, raid teams (4 × 10, 20 and 40) and a drag-and-drop raid builder with class colours | 6303468 |
+| 5:59 PM | Content | Discord button hidden until an invite link is set | a46b0a9 |
+| 5:58 PM | Backend | Connected to Supabase; database access rules added | 76b5394 |
+| 5:52 PM | Admin | Officer console: logins, ranks and permissions, every content box editable, Twitch settings | 07f2dd6 |
+| 3:28 PM | Launch | Site launched: Welcome, Raid Information, How to Join, Who We Are and Our Accomplishments tabs | 58e0e69 |
