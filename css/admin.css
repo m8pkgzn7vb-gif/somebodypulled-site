@@ -18,7 +18,22 @@ body.admin main{max-width:none;padding:0}
 .btn.block{display:block;text-align:center;width:100%;box-sizing:border-box;padding:12px}
 .btn.discord{background:#5865f2;border-color:#7f89f7;color:#fff}
 .btn.twitch{background:#9146ff;border-color:#a970ff;color:#fff}
-#discordWrap .btn.block+.btn.block{margin-top:8px}
+#socialWrap{margin-top:4px}
+.social-row{display:flex;gap:8px}
+.sbtn{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 6px;border-radius:6px;border:1px solid;cursor:pointer;
+  font:700 12px Cinzel,serif;letter-spacing:.05em;transition:filter .15s,transform .15s}
+.sbtn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.sbtn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.sbtn.google{background:#fff;color:#1f1f1f;border-color:#dadce0}
+.sbtn.apple{background:#000;color:#fff;border-color:#555}
+.sbtn.twitch{background:#9146ff;color:#fff;border-color:#a970ff}
+.sbtn.hide{display:none}
+.btn.google{background:#fff;color:#1f1f1f;border-color:#dadce0}
+.btn.apple{background:#000;color:#fff;border-color:#555}
+.conn-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.conn-row:first-of-type{border-top:0}
+.conn-row .who{flex:1;min-width:0}
+.conn-row .who small{display:block;color:var(--muted);font-size:14px}
 .btn.ghost{background:transparent}
 .btn.danger{border-color:#7a2a22;color:#f0a79c;background:linear-gradient(180deg,#2a0a07,#170504)}
 .btn.sm{padding:6px 10px;font-size:11px}
@@ -92,6 +107,8 @@ body.admin main{max-width:none;padding:0}
 .prov.email{background:#2a1a10;color:var(--gold);border:1px solid var(--line)}
 .prov.discord{background:#5865f2;color:#fff}
 .prov.twitch{background:#9146ff;color:#fff;text-decoration:none}
+.prov.google{background:#fff;color:#1f1f1f}
+.prov.apple{background:#000;color:#fff;border:1px solid #555}
 .you{font:700 9px Cinzel,serif;letter-spacing:.14em;color:var(--red-hi);margin-left:6px}
 
 /* ranks */

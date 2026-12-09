@@ -136,7 +136,7 @@
       async unlink(provider) {
         const c = await sb();
         const ids = await this.identities();
-        const nice = provider === "twitch" ? "Twitch" : "Discord";
+        const nice = { twitch: "Twitch", google: "Google", apple: "Apple" }[provider] || "Discord";
         if (ids.length < 2) throw new Error(nice + " is this account's only way to sign in, so it can't be unlinked. Add a password or link another account first.");
         const d = ids.find(i => i.provider === provider); if (!d) return;
         ok(await c.auth.unlinkIdentity(d));
@@ -191,8 +191,8 @@
         const c = await sb();
         const users = ok(await c.from("profiles").select("*").order("created_at"));
         const flags = ok(await c.rpc("account_flags")) || [];
-        const m = Object.fromEntries(flags.map(f => [f.id, f.has_password]));
-        users.forEach(u => (u.has_password = !!m[u.id]));
+        const m = Object.fromEntries(flags.map(f => [f.id, f]));
+        users.forEach(u => { const f = m[u.id] || {}; u.has_password = !!f.has_password; u.providers = f.providers || []; });
         return users;
       },
       async updateUser(id, patch) { const c = await sb(); ok(await c.from("profiles").update(patch).eq("id", id)); },
@@ -307,11 +307,11 @@
         users.push(u); sset("users", users); setSess(u.id); fire();
         return { needsConfirm: false };
       },
-      async signInWith(p) { deny((p === "twitch" ? "Twitch" : "Discord") + " login works once the site is connected to Supabase."); },
+      async signInWith(p) { deny(({ twitch: "Twitch", google: "Google", apple: "Apple" }[p] || "Discord") + " login works once the site is connected to Supabase."); },
       async signInDiscord() { return this.signInWith("discord"); },
       socialSupported: false, discordSupported: false,
       async identities() { return []; },
-      async link(p) { deny((p === "twitch" ? "Twitch" : "Discord") + " linking works once the site is connected to Supabase."); },
+      async link(p) { deny(({ twitch: "Twitch", google: "Google", apple: "Apple" }[p] || "Discord") + " linking works once the site is connected to Supabase."); },
       async unlink(p) { return this.link(p); },
       async linkDiscord() { return this.link("discord"); },
       async unlinkDiscord() { return this.link("discord"); },
@@ -349,7 +349,8 @@
       async updateApplication(id, patch) { if (!can("applications.view")) deny(); const a = sget("apps", []); Object.assign(a.find(x => x.id === id), patch); sset("apps", a); },
       async deleteApplication(id) { if (!can("applications.view")) deny(); sset("apps", sget("apps", []).filter(x => x.id !== id)); },
       async listUsers() {
-        const strip = u => Object.assign({}, u, { password: undefined, has_password: !!u.password });
+        const strip = u => Object.assign({}, u, { password: undefined, has_password: !!u.password,
+          providers: [u.password && "email", u.discord_name && "discord", u.twitch_login && "twitch", ...(u.providers || [])].filter(Boolean) });
         if (!can("users.manage")) return [strip(me())];
         return sget("users", []).map(strip);
       },

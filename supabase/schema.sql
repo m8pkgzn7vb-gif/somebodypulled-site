@@ -156,6 +156,7 @@ language sql stable security definer set search_path = public, auth as $$
     'aal', coalesce(auth.jwt()->>'aal','aal1'),
     'has_mfa', exists (select 1 from auth.mfa_factors f where f.user_id = pr.id and f.status = 'verified'),
     'has_password', has_email_login(pr.id),
+    'providers', coalesce((select to_jsonb(array_agg(distinct i.provider)) from auth.identities i where i.user_id = pr.id), '[]'::jsonb),
     'permissions', case when r.is_super then
         array['content.general','content.welcome','content.raids','content.join','content.about','content.accomplishments','content.roster','stream.manage','applications.view','users.manage','roles.manage','settings.manage']
       else coalesce(r.permissions,'{}') end)
@@ -246,10 +247,13 @@ revoke all on function public.email_for_login(text, text) from public;
 grant execute on function public.email_for_login(text, text) to anon, authenticated;
 grant execute on function public.username_available(text) to anon, authenticated;
 
--- Which accounts can hold officer/admin ranks (for the Accounts page)
-create or replace function public.account_flags() returns table (id uuid, has_password boolean)
-language sql stable security definer set search_path = public as $$
-  select p.id, has_email_login(p.id) from profiles p where has_perm('users.manage');
+-- Which accounts can hold officer/admin ranks, and how each one signs in (for the Accounts page)
+drop function if exists public.account_flags();
+create or replace function public.account_flags() returns table (id uuid, has_password boolean, providers text[])
+language sql stable security definer set search_path = public, auth as $$
+  select p.id, has_email_login(p.id),
+         coalesce((select array_agg(distinct i.provider order by i.provider) from auth.identities i where i.user_id = p.id), '{}')
+  from profiles p where has_perm('users.manage');
 $$;
 grant execute on function public.account_flags() to authenticated;
 
