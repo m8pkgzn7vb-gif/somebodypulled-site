@@ -78,11 +78,23 @@ alter table public.profiles add column if not exists twitch_login      text;
 alter table public.profiles add column if not exists twitch_name       text;
 alter table public.profiles add column if not exists twitch_avatar_url text;
 
--- Failed username sign-ins (for lockout); no policies = only server functions can touch it
-create table if not exists public.login_attempts (
-  username text not null,
-  at       timestamptz not null default now()
+-- Rate-limit counters (failed sign-ins, applications) keyed by a hashed IP; kept 1 day.
+-- No policies = only server functions can touch it.
+create table if not exists public.rate_hits (
+  bucket text not null,
+  who    text not null,
+  at     timestamptz not null default now()
 );
+create index if not exists rate_hits_lookup on public.rate_hits (bucket, who, at);
+drop table if exists public.login_attempts;   -- replaced by rate_hits
+
+-- A random secret mixed into IP hashes, so a stored hash can't be turned back into an IP
+-- by trying every address. Created once; no policies = never readable from the browser.
+create table if not exists public.server_secret (
+  id   int primary key default 1 check (id = 1),
+  salt text not null default replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '')
+);
+insert into public.server_secret (id) values (1) on conflict (id) do nothing;
 
 -- ---------------------------------------------------------------------
 -- Seed ranks + super admin e-mail
@@ -100,7 +112,8 @@ end $seed$;
 
 insert into public.private_settings (key, value) values
   ('super_admin_email', to_jsonb(lower('YOUR_EMAIL@example.com')))   -- >>> SUPER ADMIN
-on conflict (key) do update set value = excluded.value;
+on conflict (key) do update set value = excluded.value
+  where excluded.value <> to_jsonb('your_email@example.com'::text);   -- re-running with the placeholder keeps the real email
 
 -- ---------------------------------------------------------------------
 -- Permission helpers
@@ -173,7 +186,19 @@ declare
   super_email text;
   rid uuid;
   uname text;
+  a jsonb;
+  prov text := coalesce(new.raw_app_meta_data->>'provider', 'email');
 begin
+  -- Sign-up switches in Admin → Settings (the Super Admin email can always sign up)
+  select value #>> '{}' into super_email from private_settings where key = 'super_admin_email';
+  if super_email is null or lower(new.email) is distinct from lower(super_email) then
+    select value into a from site_content where key = 'auth';
+    if coalesce((a->>'allowSignup')::boolean, true) = false
+       or (prov in ('discord', 'twitch', 'google', 'apple')
+           and coalesce((a->>(prov || 'Login'))::boolean, false) = false) then
+      raise exception 'Sign-ups are closed';
+    end if;
+  end if;
   uname := nullif(trim(coalesce(new.raw_user_meta_data->>'username',
                                  new.raw_user_meta_data->'custom_claims'->>'global_name',
                                  new.raw_user_meta_data->>'slug',
@@ -184,7 +209,6 @@ begin
        or exists (select 1 from profiles where lower(username) = lower(uname))) then
     uname := null;
   end if;
-  select value #>> '{}' into super_email from private_settings where key = 'super_admin_email';
   if super_email is not null and lower(new.email) = lower(super_email) then
     select id into rid from roles where is_super order by rank desc limit 1;
   else
@@ -207,6 +231,36 @@ create trigger on_auth_user_created after insert on auth.users
   for each row execute function public.handle_new_user();
 
 -- ---------------------------------------------------------------------
+-- Rate limits (server-only helpers)
+-- ---------------------------------------------------------------------
+-- Caller's IP from the API request, stored only as a sha256 hash; null outside API requests.
+create or replace function public.client_ip() returns text
+language plpgsql stable security definer set search_path = public, extensions as $$
+declare h json; ip text;
+begin
+  h := nullif(current_setting('request.headers', true), '')::json;
+  ip := trim(coalesce(h->>'cf-connecting-ip', split_part(h->>'x-forwarded-for', ',', 1)));
+  if ip is null or ip = '' then return null; end if;
+  return encode(digest((select salt from server_secret where id = 1) || '|' || ip, 'sha256'), 'hex');
+exception when others then return null;
+end $$;
+
+create or replace function public.rate_over(b text, w text, max_hits int, win interval) returns boolean
+language sql stable security definer set search_path = public as $$
+  select count(*) >= max_hits from rate_hits where bucket = b and who = w and at > now() - win;
+$$;
+
+create or replace function public.rate_note(b text, w text) returns void
+language sql volatile security definer set search_path = public as $$
+  delete from rate_hits where at < now() - interval '1 day';
+  insert into rate_hits (bucket, who) values (b, w);
+$$;
+
+revoke all on function public.client_ip() from public, anon, authenticated;
+revoke all on function public.rate_over(text, text, int, interval) from public, anon, authenticated;
+revoke all on function public.rate_note(text, text) from public, anon, authenticated;
+
+-- ---------------------------------------------------------------------
 -- Username sign-in
 -- ---------------------------------------------------------------------
 create or replace function public.username_available(u text) returns boolean
@@ -216,31 +270,37 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- Returns the account's e-mail ONLY when the username + password are correct,
--- so the browser can then sign in normally. 5 wrong tries = 15 minute lockout.
+-- so the browser can then sign in normally. Lockouts: 5 wrong tries for one username from
+-- one IP = 15 minutes (so strangers can't lock out the real user), 20 wrong tries from one IP = 1 hour,
+-- and 30 wrong tries for one username from anywhere = 1 hour (stops guessing spread over many IPs;
+-- email + password sign-in still works during that hour).
 create or replace function public.email_for_login(u text, pw text) returns text
 language plpgsql volatile security definer set search_path = public, extensions, auth as $$
-declare em text; hash text; fails int;
+declare em text; hash text; ip text := client_ip(); who text;
 begin
   if u is null or pw is null or length(u) > 40 or length(pw) > 200 then return null; end if;
-  delete from login_attempts where at < now() - interval '1 day';
-  select count(*) into fails from login_attempts
-    where username = lower(u) and at > now() - interval '15 minutes';
-  if fails >= 5 then
+  who := coalesce(ip, 'unknown');
+  if ip is not null and rate_over('login', ip, 20, interval '1 hour') then
+    raise exception 'Too many sign-in attempts. Try again later.';
+  end if;
+  if rate_over('login:' || lower(u), who, 5, interval '15 minutes') then
     raise exception 'Too many sign-in attempts for this username. Try again in 15 minutes.';
+  end if;
+  if rate_over('login-any:' || lower(u), '*', 30, interval '1 hour') then
+    raise exception 'Too many sign-in attempts for this username. Sign in with your email instead, or try again in an hour.';
   end if;
   select au.email, au.encrypted_password into em, hash
     from profiles p join auth.users au on au.id = p.id
    where lower(p.username) = lower(u) and p.active;
   if hash is null or hash = '' then
     perform crypt(pw, gen_salt('bf'));        -- same work either way (no timing hints)
-    insert into login_attempts(username) values (lower(u));
-    return null;
+  elsif crypt(pw, hash) = hash then
+    return em;
   end if;
-  if crypt(pw, hash) <> hash then
-    insert into login_attempts(username) values (lower(u));
-    return null;
-  end if;
-  return em;
+  perform rate_note('login:' || lower(u), who);
+  perform rate_note('login-any:' || lower(u), '*');
+  if ip is not null then perform rate_note('login', ip); end if;
+  return null;
 end $$;
 
 revoke all on function public.email_for_login(text, text) from public;
@@ -386,10 +446,16 @@ create trigger stamp_content before insert or update on public.site_content
 -- ---------------------------------------------------------------------
 create or replace function public.limit_applications() returns trigger
 language plpgsql security definer set search_path = public as $$
-declare recent int; same int;
+declare recent int; same int; ip text := client_ip();
 begin
+  if ip is not null then
+    if rate_over('apply', ip, 3, interval '1 hour') then
+      raise exception 'You''ve already sent several applications. Please try again later.';
+    end if;
+    perform rate_note('apply', ip);
+  end if;
   select count(*) into recent from applications where created_at > now() - interval '10 minutes';
-  if recent >= 15 then
+  if recent >= 30 then
     raise exception 'Too many applications right now — please try again in a few minutes.';
   end if;
   select count(*) into same from applications
@@ -450,7 +516,9 @@ alter table public.profiles         enable row level security;
 alter table public.site_content     enable row level security;
 alter table public.applications     enable row level security;
 alter table public.private_settings enable row level security;
-alter table public.login_attempts   enable row level security;
+alter table public.rate_hits        enable row level security;
+alter table public.server_secret    enable row level security;
+revoke all on public.rate_hits, public.server_secret from anon, authenticated;
 
 -- site content: everyone reads, editors write their sections
 drop policy if exists content_read   on public.site_content;
