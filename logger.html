@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#1d0806">
 <link rel="apple-touch-icon" href="logger-icon-192.png">
 <link rel="stylesheet" href="css/site.css?v=b0f2b2eac3">
-<link rel="stylesheet" href="css/raid.css?v=5e250343a2">
+<link rel="stylesheet" href="css/raid.css?v=22c6577313">
 </head>
 <body class="raidpage">
 <div class="rp-wrap">
@@ -41,6 +41,12 @@
     <p>It's the <b>Logs</b> folder inside your WoW Forever install (for example <code>C:\Program Files (x86)\World of Warcraft\_forever_\Logs</code>). The browser asks once for permission to read it; nothing is uploaded except raiders, bosses and loot.</p>
     <div class="rp-row"><button class="btn primary" id="pickFolder">Choose Logs folder</button><button class="btn" id="resume" hidden>Resume reading</button><span id="folderName" class="muted"></span></div>
     <p class="muted small">In game: tick <b>System → Network → Advanced Combat Logging</b>, then type <code>/combatlog</code> and <code>/chatlog</code> when you zone into the raid.</p>
+    <details class="rp-help"><summary>Chrome says it “can't open this folder because it contains system files”</summary>
+      <p>Chrome blocks every website from folders inside <b>Program Files</b>, which is where WoW installs by default. Two ways round it:</p>
+      <ol>
+        <li><b>Quick try:</b> open Command Prompt (Windows key, type <code>cmd</code>) and paste<br><code>mklink /J "%USERPROFILE%\Documents\WoW Logs" "C:\Program Files (x86)\World of Warcraft\_forever_\Logs"</code><br>(change the second path if WoW is elsewhere), then choose <b>Documents → WoW Logs</b> here. If Chrome shows the same message, use the next option.</li>
+        <li><b>Reliable:</b> close WoW and Battle.net, move the <code>World of Warcraft</code> folder to e.g. <code>C:\Games</code>, then in Battle.net use <b>Locate the game</b> on WoW Forever and point it at the new folder. Choose its <code>_forever_\Logs</code> folder here.</li>
+      </ol></details>
   </div>
 
   <div class="rp-card" id="runCard">
