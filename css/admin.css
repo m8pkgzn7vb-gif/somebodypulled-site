@@ -28,6 +28,10 @@ body.admin main{max-width:none;padding:0}
 .sbtn.apple{background:#000;color:#fff;border-color:#555}
 .sbtn.twitch{background:#9146ff;color:#fff;border-color:#a970ff}
 .sbtn.hide{display:none}
+.last-used{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:999px;background:rgba(0,0,0,.35);border:1px solid currentColor;
+  font:700 9px Cinzel,serif;letter-spacing:.08em;vertical-align:1px;opacity:.9}
+.sbtn .last-used{position:absolute;top:-9px;right:-4px;margin:0;background:var(--gold);color:#1a0503;border-color:var(--gold)}
+.sbtn{position:relative}
 .btn.google{background:#fff;color:#1f1f1f;border-color:#dadce0}
 .btn.apple{background:#000;color:#fff;border-color:#555}
 .conn-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}

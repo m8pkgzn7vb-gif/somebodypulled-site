@@ -21,7 +21,7 @@ def ver(rel):
     return hashlib.sha1((root / rel).read_bytes()).hexdigest()[:10]
 
 pat = re.compile(r'((?:src|href)=")((?:js|css)/[\w./-]+\.(?:js|css))(?:\?v=[0-9a-f]+)?(")')
-for page in ["index.html", "admin.html", "privacy.html"]:
+for page in ["index.html", "admin.html", "privacy.html", "terms.html"]:
     p = root / page
     p.write_text(pat.sub(lambda m: f'{m.group(1)}{m.group(2)}?v={ver(m.group(2))}{m.group(3)}', p.read_text()))
 print("built + versioned")

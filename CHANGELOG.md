@@ -10,6 +10,7 @@ needs to be re-run in Supabase.
 
 | Time | Area | Change | Commit |
 | --- | --- | --- | --- |
+| 10:05 PM | Login | Faster re-login: Discord skips its Authorize screen for members who already approved the site; the login page remembers how this browser last signed in (fills in the username or email and marks the "Last used" button, never the password); "Forget this computer" clears it. Added a Site Rules page and Privacy/Rules links on the login box; privacy page explains the Supabase sign-in address. No database re-run needed. | — |
 | 9:27 PM | Docs | Added this changelog; added CLAUDE.md with the build and changelog rules | — |
 | 9:18 PM | Security | Merged PR #1 with follow-ups: Google and Apple sign-ups obey the switches, IP hashes use a server-only secret, one username is capped at 30 wrong tries an hour across all IPs. **Database re-run done.** | a5040c5 |
 | 8:59 PM | Security | PR #1 by vyrulow: 3 applications per IP an hour, per-IP sign-in lockouts, sign-up switches enforced by the database, raid teams capped at 40 slots, Super Admin email kept on re-runs | 9466042 |

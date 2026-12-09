@@ -50,6 +50,9 @@
   g.SPRemember = { days: REMEMBER_DAYS, until: () => Remember.until(), active: () => Remember.active(), set: on => Remember.set(on) };
 
   const OAUTH_SCOPES = { discord: "identify email", twitch: "user:read:email" };
+  /* Discord shows its "Authorize" screen on every sign-in unless told not to; "none" skips it
+     for people who already approved the site (first-timers still see it once). */
+  const OAUTH_PARAMS = { discord: { prompt: "none" } };
 
   function loadScript(src) {
     return new Promise((res, rej) => {
@@ -124,7 +127,7 @@
       /* Social sign-in: "discord" or "twitch" */
       async signInWith(provider) {
         const c = await sb();
-        ok(await c.auth.signInWithOAuth({ provider, options: { redirectTo: location.origin + location.pathname, scopes: OAUTH_SCOPES[provider] } }));
+        ok(await c.auth.signInWithOAuth({ provider, options: { redirectTo: location.origin + location.pathname, scopes: OAUTH_SCOPES[provider], queryParams: OAUTH_PARAMS[provider] } }));
       },
       async signInDiscord() { return this.signInWith("discord"); },
       socialSupported: true, discordSupported: true,

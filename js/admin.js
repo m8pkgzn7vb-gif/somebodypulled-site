@@ -73,6 +73,7 @@ function setAuthMode(m) {
   $("#authTitle").textContent = { login: "Member Login", signup: "Create Account", forgot: "Reset Password", reset: "Set New Password" }[m];
   $("#authSub").textContent = { login: "Sign in to your guild account", signup: "Join the guild site", forgot: "We'll email you a reset link", reset: "Choose a new password" }[m];
   msg($("#authMsg"));
+  if (m === "login") showLastUsed(); else $$(".last-used").forEach(e => e.remove());
   mountCaptchas();
 }
 $$(".auth-links a").forEach(a => a.addEventListener("click", () => setAuthMode(a.dataset.mode)));
@@ -87,7 +88,7 @@ async function busy(form, fn) {
 }
 $("#loginForm").addEventListener("submit", e => { e.preventDefault(); const f = new FormData(e.target);
   busy(e.target, async () => {
-    window.SPRemember.set(!!f.get("remember")); markFreshAuth();
+    window.SPRemember.set(!!f.get("remember")); markFreshAuth(); notePending("email", f.get("email").trim());
     await S.signIn(f.get("email").trim(), f.get("password"), captchaToken(e.target)); await enter(); }); });
 $("#signupForm").addEventListener("submit", e => { e.preventDefault(); const f = new FormData(e.target);
   busy(e.target, async () => {
@@ -102,7 +103,22 @@ $("#resetForm").addEventListener("submit", e => { e.preventDefault(); const f = 
     if (f.get("password") !== f.get("password2")) throw new Error("The passwords don't match");
     await S.updatePassword(f.get("password")); history.replaceState(null, "", location.pathname); toast("Password updated"); await enter();
   }); });
-const socialSignIn = async pv => { try { window.SPRemember.set($("#rememberMe").checked); markFreshAuth(); await S.signInWith(pv); } catch (e) { msg($("#authMsg"), "err", e.message); } };
+/* "Last used" — how this browser last signed in (never the password), so signing back in is quick */
+const LAST_KEY = "sp:last_login";
+const lastLogin = () => { try { return JSON.parse(localStorage.getItem(LAST_KEY) || "null"); } catch (e) { return null; } };
+const notePending = (method, id) => { try { sessionStorage.setItem("sp:pending_login", JSON.stringify({ method, id: id || "" })); } catch (e) {} };
+const commitLastLogin = () => {
+  try { const p = sessionStorage.getItem("sp:pending_login"); if (p) { localStorage.setItem(LAST_KEY, p); sessionStorage.removeItem("sp:pending_login"); } } catch (e) {}
+};
+const forgetLastLogin = () => { try { localStorage.removeItem(LAST_KEY); } catch (e) {} };
+function showLastUsed() {
+  $$(".last-used").forEach(e => e.remove());
+  const l = lastLogin(); if (!l) return;
+  const tag = '<span class="last-used">Last used</span>';
+  if (l.method === "email") { const f = $("#loginForm [name=email]"); if (f && !f.value && l.id) f.value = l.id; const b = $("#loginForm button[type=submit]"); b && b.insertAdjacentHTML("beforeend", tag); }
+  else { const b = l.method === "discord" ? $("#discordLogin") : $(`#socialWrap [data-provider="${l.method}"]`); b && b.insertAdjacentHTML("beforeend", tag); }
+}
+const socialSignIn = async pv => { try { window.SPRemember.set($("#rememberMe").checked); markFreshAuth(); notePending(pv); await S.signInWith(pv); } catch (e) { msg($("#authMsg"), "err", e.message); } };
 $("#discordLogin").addEventListener("click", () => socialSignIn("discord"));
 $$("#socialWrap [data-provider]").forEach(b => b.addEventListener("click", () => socialSignIn(b.dataset.provider)));
 $("#signOut").addEventListener("click", async () => { if (dirty && !confirmLeave()) return; await S.signOut(); window.SPRemember.set(false); ACC = null; showAuth(); });
@@ -113,6 +129,7 @@ function markFreshAuth() { try { sessionStorage.setItem("sp:fresh_auth", "1"); }
 function completeFreshAuth() {
   let fresh = false; try { fresh = sessionStorage.getItem("sp:fresh_auth") === "1"; sessionStorage.removeItem("sp:fresh_auth"); } catch (e) {}
   if (fresh && window.SPRemember.active()) window.SPRemember.set(true);
+  commitLastLogin();
 }
 
 async function enter() {
@@ -800,7 +817,7 @@ async function pgMe() {
        <button class="btn sm danger" id="forgetPc">Forget this computer & sign out</button>`
     : `<p style="margin:0" class="muted">Not remembered — you stay signed in across tabs until you fully close the browser. Leave “Keep me signed in on this computer for 60 days” ticked next time you sign in to stay signed in.</p>`;
   const fp = $("#forgetPc");
-  fp && fp.addEventListener("click", async () => { window.SPRemember.set(false); await S.signOut(); ACC = null; showAuth(); toast("This computer has been forgotten"); });
+  fp && fp.addEventListener("click", async () => { window.SPRemember.set(false); forgetLastLogin(); await S.signOut(); ACC = null; showAuth(); toast("This computer has been forgotten"); });
   const PROV = { discord: "Discord", twitch: "Twitch", google: "Google", apple: "Apple" };
   const cbox = $("#connBox");
   const drawConn = async () => {
