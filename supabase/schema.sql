@@ -88,7 +88,7 @@ do $seed$ begin
     ('Officer', 50, array['content.general','content.welcome','content.raids','content.join','content.about','content.accomplishments','content.roster','stream.manage','applications.view'], false, false),
     ('Raid Leader', 40, array['content.raids','content.accomplishments','content.roster','applications.view'], false, false),
     ('Recruiter', 30, array['content.join','applications.view'], false, false),
-    ('Member (no access)', 10, '{}', false, true);
+    ('Member', 10, '{}', false, true);
   end if;
 end $seed$;
 
@@ -108,12 +108,21 @@ language sql stable security definer set search_path = public, auth as $$
             select 1 from auth.mfa_factors f where f.user_id = auth.uid() and f.status = 'verified'));
 $$;
 
+-- Officer/admin powers need an "email account": a confirmed email AND a password.
+-- Discord-only accounts are regular members until they add a password.
+create or replace function public.has_email_login(uid uuid) returns boolean
+language sql stable security definer set search_path = public, auth as $$
+  select exists (select 1 from auth.users u
+                 where u.id = uid and u.email_confirmed_at is not null
+                   and coalesce(u.encrypted_password, '') <> '');
+$$;
+
 create or replace function public.has_perm(p text) returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (
     select 1 from profiles pr join roles r on r.id = pr.role_id
     where pr.id = auth.uid() and pr.active and (r.is_super or p = any(r.permissions))
-      and mfa_ok(r.is_super)
+      and mfa_ok(r.is_super) and has_email_login(pr.id)
   );
 $$;
 
@@ -121,7 +130,7 @@ create or replace function public.is_super() returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (
     select 1 from profiles pr join roles r on r.id = pr.role_id
-    where pr.id = auth.uid() and pr.active and r.is_super and mfa_ok(true)
+    where pr.id = auth.uid() and pr.active and r.is_super and mfa_ok(true) and has_email_login(pr.id)
   );
 $$;
 
@@ -139,6 +148,7 @@ language sql stable security definer set search_path = public, auth as $$
     'role', r.name, 'role_id', r.id, 'is_super', coalesce(r.is_super,false),
     'aal', coalesce(auth.jwt()->>'aal','aal1'),
     'has_mfa', exists (select 1 from auth.mfa_factors f where f.user_id = pr.id and f.status = 'verified'),
+    'has_password', has_email_login(pr.id),
     'permissions', case when r.is_super then
         array['content.general','content.welcome','content.raids','content.join','content.about','content.accomplishments','content.roster','stream.manage','applications.view','users.manage','roles.manage','settings.manage']
       else coalesce(r.permissions,'{}') end)
@@ -227,6 +237,13 @@ revoke all on function public.email_for_login(text, text) from public;
 grant execute on function public.email_for_login(text, text) to anon, authenticated;
 grant execute on function public.username_available(text) to anon, authenticated;
 
+-- Which accounts can hold officer/admin ranks (for the Accounts page)
+create or replace function public.account_flags() returns table (id uuid, has_password boolean)
+language sql stable security definer set search_path = public as $$
+  select p.id, has_email_login(p.id) from profiles p where has_perm('users.manage');
+$$;
+grant execute on function public.account_flags() to authenticated;
+
 -- ---------------------------------------------------------------------
 -- Guard rails on accounts
 -- ---------------------------------------------------------------------
@@ -247,6 +264,11 @@ begin
     end if;
     select coalesce(is_super,false) into old_super from roles where id = old.role_id;
     select coalesce(is_super,false) into new_super from roles where id = new.role_id;
+    if new.role_id is distinct from old.role_id and new.role_id is not null
+       and exists (select 1 from roles where id = new.role_id and (is_super or cardinality(permissions) > 0))
+       and not has_email_login(new.id) then
+      raise exception 'Officer and admin ranks need a verified email account with a password. Ask them to set a password in My Account first.';
+    end if;
     if (coalesce(old_super,false) or coalesce(new_super,false)) and not is_super() then
       raise exception 'Only a Super Admin can grant or change Super Admin accounts';
     end if;
@@ -445,11 +467,16 @@ create policy private_all on public.private_settings for all to authenticated
   using (has_perm('settings.manage') and (key <> 'super_admin_email' or is_super()))
   with check (has_perm('settings.manage') and (key <> 'super_admin_email' or is_super()));
 
+-- v3: the default rank is simply "Member"
+update public.roles set name = 'Member' where is_default and name = 'Member (no access)'
+  and not exists (select 1 from public.roles where name = 'Member');
+
 -- v2: roster permission for existing databases
 update public.roles set permissions = array_append(permissions, 'content.roster')
   where name in ('Officer','Raid Leader') and not ('content.roster' = any(permissions));
 
 grant execute on function public.has_perm(text), public.is_super(), public.my_access() to authenticated;
+revoke all on function public.has_email_login(uuid) from public, anon;
 
 -- ---------------------------------------------------------------------
 -- API access (row-level security above still decides which rows)

@@ -134,7 +134,7 @@
     auth: {
       allowSignup: true,
       discordLogin: false,
-      signupNote: "New accounts start with no access. The Super Admin assigns your rank.",
+      signupNote: "Officers & admins: an email account (with a password) is required for officer ranks.",
     },
   };
 
@@ -233,7 +233,7 @@
       permissions: ["content.raids", "content.accomplishments", "content.roster", "applications.view"] },
     { name: "Recruiter", rank: 30, is_super: false, is_default: false,
       permissions: ["content.join", "applications.view"] },
-    { name: "Member (no access)", rank: 10, is_super: false, is_default: true, permissions: [] },
+    { name: "Member", rank: 10, is_super: false, is_default: true, permissions: [] },
   ];
 
   function permForKey(key) {

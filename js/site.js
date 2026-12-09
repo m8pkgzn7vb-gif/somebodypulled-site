@@ -235,6 +235,17 @@ $("#applyForm").addEventListener("submit", async e => {
   render();
   document.body.classList.remove("loading");
   show((location.hash || "#welcome").slice(1), false);
+  /* signed in? turn "Member Login" into "My Account" */
+  try {
+    const sess = await SPStore.session();
+    if (sess && sess.user) {
+      const md = sess.user.user_metadata || {};
+      const name = (md.custom_claims && md.custom_claims.global_name) || md.display_name || md.full_name || md.name || "";
+      const av = /^https:\/\/cdn\.discordapp\.com\//.test(md.avatar_url || "") ? `<img class="av" src="${esc(md.avatar_url)}" alt="">` : "";
+      $("#memberBtn").innerHTML = `${av}My Account`; $("#memberBtn").title = name ? "Signed in as " + name : "Signed in";
+      $("#footerLogin").textContent = name ? "My Account (" + name + ")" : "My Account";
+    }
+  } catch (e) {}
   if (SPStore.mode === "demo") {
     const b = document.createElement("a"); b.className = "mode-badge"; b.href = "admin.html"; b.textContent = "Demo mode · Admin";
     document.body.appendChild(b);

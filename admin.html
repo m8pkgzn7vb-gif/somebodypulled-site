@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex">
 <title>Member Login · Somebody Pulled</title>
 <link rel="icon" href="crest_icon.png">
-<link rel="stylesheet" href="css/site.css?v=f23d81e901">
+<link rel="stylesheet" href="css/site.css?v=022e7f60b4">
 <link rel="stylesheet" href="css/admin.css?v=69cdfc653c">
 </head>
 <body class="admin">
@@ -20,6 +20,12 @@
     <h1 class="gold-text" id="authTitle">Member Login</h1>
     <p class="sub" id="authSub">Sign in to your guild account</p>
     <div id="authMsg"></div>
+
+    <div id="discordWrap" class="hide">
+      <button class="btn discord block" id="discordLogin" type="button"><svg width="18" height="14" viewBox="0 0 24 18" aria-hidden="true" style="vertical-align:-2px;margin-right:8px"><path fill="currentColor" d="M20.3 1.5A19.6 19.6 0 0 0 15.4 0l-.6 1.3a18 18 0 0 0-5.6 0L8.6 0a19.5 19.5 0 0 0-4.9 1.5C.6 6.2-.3 10.7.1 15.2A19.7 19.7 0 0 0 6.1 18l1.3-2a12.8 12.8 0 0 1-2-1l.5-.4a14 14 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2a19.6 19.6 0 0 0 6-2.8c.5-5.2-.8-9.7-3.6-13.7zM8 12.4c-1.2 0-2.2-1.1-2.2-2.4S6.8 7.6 8 7.6s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4z"/></svg><span id="discordLabel">Sign in with Discord</span></button>
+      <p class="form-note" id="discordNote" style="text-align:center;margin:8px 0 0"></p>
+      <div class="or" id="orLabel">OR USE EMAIL</div>
+    </div>
 
     <form id="loginForm">
       <label class="field"><span>Email or username</span><input name="email" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
@@ -53,10 +59,6 @@
 
     <div id="mfaView" class="hide"></div>
 
-    <div id="discordWrap" class="hide">
-      <div class="or">OR</div>
-      <button class="btn discord block" id="discordLogin" type="button">Sign in with Discord</button>
-    </div>
 
     <div class="auth-links">
       <a data-mode="login" class="hide">← Back to sign in</a>
@@ -98,8 +100,8 @@
 <div class="toast" id="toast"></div>
 
 <script src="js/config.js?v=ed4a872223"></script>
-<script src="js/schema.js?v=41ebd6c560"></script>
-<script src="js/store.js?v=9872e591d3"></script>
-<script src="js/admin.js?v=4a4d566bce"></script>
+<script src="js/schema.js?v=18ea4eaf62"></script>
+<script src="js/store.js?v=1ed01cfc56"></script>
+<script src="js/admin.js?v=74a3261384"></script>
 </body>
 </html>

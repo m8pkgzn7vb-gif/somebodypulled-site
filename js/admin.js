@@ -61,8 +61,11 @@ function setAuthMode(m) {
   $("#signupLink").classList.toggle("hide", m === "signup" || !(C && C.auth.allowSignup));
   $('[data-mode="forgot"]').classList.toggle("hide", m === "forgot" || m === "reset");
   $("#discordWrap").classList.toggle("hide", !(C && C.auth.discordLogin) || m === "forgot" || m === "reset");
+  $("#discordLabel").textContent = m === "signup" ? "Join with Discord" : "Sign in with Discord";
+  $("#discordNote").textContent = m === "signup" ? "Guild members: one click — your Discord becomes your member account." : "Guild members: sign in with your Discord account.";
+  $("#orLabel").textContent = m === "signup" ? "OR CREATE AN EMAIL ACCOUNT" : "OR USE EMAIL / USERNAME";
   $("#authTitle").textContent = { login: "Member Login", signup: "Create Account", forgot: "Reset Password", reset: "Set New Password" }[m];
-  $("#authSub").textContent = { login: "Sign in to your guild account", signup: "Create your guild account", forgot: "We'll email you a reset link", reset: "Choose a new password" }[m];
+  $("#authSub").textContent = { login: "Sign in to your guild account", signup: "Join the guild site", forgot: "We'll email you a reset link", reset: "Choose a new password" }[m];
   msg($("#authMsg"));
   mountCaptchas();
 }
@@ -300,8 +303,17 @@ async function pgDashboard() {
     </div>
     ${quick.length ? `<div class="panelbox"><h2>What you can edit</h2><p class="help">Pick a section — every box on the website is editable here.</p>
       <div class="quick">${quick.map(i => `<a data-go="${i.id}"><span>${i.icon} ${esc(i.label)}</span></a>`).join("")}</div></div>`
-      : `<div class="panelbox"><h2>No access yet</h2><p class="help">Your account doesn't have a rank with permissions yet. Ask the Super Admin to assign you one.</p></div>`}
-    <div class="panelbox"><h2>Your permissions</h2><div class="perm-list">${perms.length ? perms.map(p => `<span>${esc(p)}</span>`).join("") : "<span>None</span>"}</div></div>
+      : `<div class="panelbox"><h2>Welcome, ${esc(ACC.display_name || "member")}!</h2>
+          <p class="help">You're signed in as a guild <b>${esc(ACC.role || "Member")}</b>. Here's what's on the guild site:</p>
+          <div class="quick">
+            <a href="./#roster" target="_blank"><span>⚑ Roster & Raid Teams</span><small>See who's in which raid team</small></a>
+            <a href="./#raids" target="_blank"><span>☠ Raid Schedule</span><small>Raid nights and progression</small></a>
+            <a href="./#accomplishments" target="_blank"><span>♛ Accomplishments</span><small>Kills, firsts and blunders</small></a>
+            <a data-go="me"><span>✎ My Account</span><small>Name, Discord, password, two-factor</small></a>
+          </div>
+          ${ACC.has_password === false ? `<p class="help" style="margin:14px 0 0">Becoming an officer? Officer and admin ranks need an email account with a password — add one under <a data-go="me" style="cursor:pointer">My Account</a>.</p>` : ""}
+        </div>`}
+    ${perms.length ? `<div class="panelbox"><h2>Your permissions</h2><div class="perm-list">${perms.map(p => `<span>${esc(p)}</span>`).join("")}</div></div>` : ""}
     ${meta.length ? `<div class="panelbox"><h2>Recent edits</h2><table class="tbl"><thead><tr><th>Section</th><th>Last saved</th></tr></thead><tbody>
       ${meta.sort((a, b) => (b.updated_at || "").localeCompare(a.updated_at || "")).slice(0, 8).map(m => `<tr><td>${esc(secLabel(m.key))}</td><td>${fmtDate(m.updated_at)}</td></tr>`).join("")}</tbody></table></div>` : ""}`;
   $$("[data-go]", $("#page")).forEach(a => a.addEventListener("click", () => go(a.dataset.go)));
@@ -632,7 +644,8 @@ async function pgAccounts() {
   const signup = location.origin + location.pathname.replace(/[^/]*$/, "") + "admin.html";
   const draw = () => {
     page.innerHTML = `
-      <div class="panelbox"><h2>Adding people</h2><p class="help" style="margin:0">Send officers the sign-up page: <b>${esc(signup)}</b> → “Create an account”.
+      <div class="panelbox"><h2>Adding people</h2><p class="help" style="margin:0">Members can join with one click using <b>Join with Discord</b> on ${esc(signup)}.
+        Officers and admins should create an <b>email account</b> (or add a password to their Discord account) — officer and admin ranks require one.
         New accounts start as <b>${esc((roles.find(r => r.is_default) || {}).name || "the default rank")}</b>; give them a rank here.
         ${C && C.auth && !C.auth.allowSignup ? "<br><b>Note:</b> sign-ups are currently turned off in Settings." : ""}</p></div>
       <div class="panelbox"><h2>Accounts (${users.length})</h2>
@@ -641,11 +654,14 @@ async function pgAccounts() {
         const r = roles.find(x => x.id === u.role_id); const lockSuper = r && r.is_super && !ACC.is_super;
         return `<tr data-id="${esc(u.id)}">
           <td class="who-cell"><b>${avatar(u.avatar_url, u.display_name)}${esc(u.display_name || "—")}</b>${u.id === ACC.id ? '<span class="you">YOU</span>' : ""}<small>${u.username ? "@" + esc(u.username) + " · " : ""}${esc(u.email || "")}</small></td>
-          <td>${u.provider !== "discord" ? '<span class="prov email">Email + password</span> ' : ""}${u.provider === "discord" || u.discord_name || u.discord_id
-              ? `<span class="prov discord" title="${esc(u.discord_name || "")}">Discord${u.discord_name ? ": " + esc(u.discord_name) : ""}</span>` : ""}</td>
+          <td>${u.has_password ? '<span class="prov email">Email + password</span> ' : ""}${u.provider === "discord" || u.discord_name || u.discord_id
+              ? `<span class="prov discord" title="${esc(u.discord_name || "")}">Discord${u.discord_name ? ": " + esc(u.discord_name) : ""}</span>` : ""}
+              ${u.has_password ? "" : '<small class="muted" style="display:block;font-size:13px">Member ranks only</small>'}</td>
           <td><select class="inp" data-role ${lockSuper ? "disabled" : ""}>
             <option value="">— No rank —</option>
-            ${roles.map(x => `<option value="${esc(x.id)}" ${x.id === u.role_id ? "selected" : ""} ${x.is_super && !ACC.is_super ? "disabled" : ""}>${esc(x.name)}</option>`).join("")}</select></td>
+            ${roles.map(x => { const elevated = x.is_super || (x.permissions || []).length;
+              const off = (x.is_super && !ACC.is_super) || (elevated && !u.has_password);
+              return `<option value="${esc(x.id)}" ${x.id === u.role_id ? "selected" : ""} ${off ? "disabled" : ""}>${esc(x.name)}${elevated && !u.has_password ? " (needs email account)" : ""}</option>`; }).join("")}</select></td>
           <td><label class="switch"><input type="checkbox" data-active ${u.active ? "checked" : ""} ${lockSuper ? "disabled" : ""}></label></td>
           <td>${fmtDate(u.created_at).split(",").slice(0, 2).join(",")}</td>
           <td>${u.last_seen_at ? fmtDate(u.last_seen_at) : "—"}</td></tr>`; }).join("")}
@@ -755,7 +771,8 @@ async function pgMe() {
       <div class="field w3"><span>&nbsp;</span><button class="btn" id="saveUser" style="justify-self:start">Save username</button></div></div>
       <p class="help">Rank: <span class="rank-pill ${ACC.is_super ? "super" : ""}">${esc(ACC.role || "No rank")}</span></p>
       <div style="display:flex;justify-content:flex-end"><button class="btn" id="saveName">Save name</button></div></div>
-    <div class="panelbox"><h2>Change password</h2>
+    <div class="panelbox"><h2>${ACC.has_password === false ? "Set a password" : "Change password"}</h2>
+      ${ACC.has_password === false ? `<p class="help">Your account signs in with Discord. Adding a password lets you also sign in with your email or username — and it's required before you can be given an officer or admin rank.</p>` : ""}
       <div class="fgrid"><label class="field w3"><span>New password</span><input class="inp" id="pw1" type="password" minlength="8" autocomplete="new-password"></label>
       <label class="field w3"><span>Repeat</span><input class="inp" id="pw2" type="password" minlength="8" autocomplete="new-password"></label></div>
       <div style="display:flex;justify-content:flex-end"><button class="btn" id="savePw">Update password</button></div></div>
@@ -826,7 +843,7 @@ async function pgMe() {
   $("#savePw").addEventListener("click", async () => {
     const a = $("#pw1").value, b = $("#pw2").value;
     if (a.length < 8) return toast("Use at least 8 characters"); if (a !== b) return toast("Passwords don't match");
-    try { await S.updatePassword(a); $("#pw1").value = $("#pw2").value = ""; toast("Password updated"); } catch (e) { toast(e.message, 4000); } });
+    try { await S.updatePassword(a); $("#pw1").value = $("#pw2").value = ""; toast(ACC.has_password === false ? "Password set — you can now sign in with email or username too" : "Password updated"); ACC = await S.access(); } catch (e) { toast(e.message, 4000); } });
 }
 
 /* ======================= BOOT ======================= */

@@ -170,7 +170,11 @@
       /* ---- accounts & ranks ---- */
       async listUsers() {
         const c = await sb();
-        return ok(await c.from("profiles").select("*").order("created_at"));
+        const users = ok(await c.from("profiles").select("*").order("created_at"));
+        const flags = ok(await c.rpc("account_flags")) || [];
+        const m = Object.fromEntries(flags.map(f => [f.id, f.has_password]));
+        users.forEach(u => (u.has_password = !!m[u.id]));
+        return users;
       },
       async updateUser(id, patch) { const c = await sb(); ok(await c.from("profiles").update(patch).eq("id", id)); },
       async listRoles() { const c = await sb(); return ok(await c.from("roles").select("*").order("rank", { ascending: false })); },
@@ -189,7 +193,7 @@
 
   /* =================== DEMO (this browser only) =================== */
   function demoStore() {
-    const K = "spdemo3:";
+    const K = "spdemo4:";
     const get = (k, d) => { try { const v = localStorage.getItem(K + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
     const set = (k, v) => { try { localStorage.setItem(K + k, JSON.stringify(v)); } catch (e) {} };
     const uid = () => Math.random().toString(36).slice(2, 10);
@@ -231,6 +235,7 @@
         { id: "demo-super", email: "admin@demo.gg", username: "guildmaster", password: "demo", display_name: "Guild Master", provider: "email", role_id: superR.id, active: true, created_at: new Date(now - 864e5 * 30).toISOString() },
         { id: uid(), email: "officer@demo.gg", username: "raidleaderbob", password: "demo", display_name: "Raidleaderbob", discord_name: "Bob the Raid Leader", provider: "discord", role_id: rl.id, active: true, created_at: new Date(now - 864e5 * 12).toISOString() },
         { id: uid(), email: "healer@demo.gg", username: "holyheals", password: "demo", display_name: "Holyheals", provider: "email", role_id: off.id, active: true, created_at: new Date(now - 864e5 * 6).toISOString() },
+        { id: uid(), email: "discordfan@demo.gg", username: "discordfan", password: null, display_name: "Discordfan", discord_name: "Discord Fan", provider: "discord", role_id: mem0.id, active: true, created_at: new Date(now - 36e5).toISOString() },
         { id: uid(), email: "newbie@demo.gg", username: "pullsalot", password: "demo", display_name: "Pullsalot", provider: "email", role_id: mem0.id, active: true, created_at: new Date(now - 864e5).toISOString() },
       ]);
       sset("apps", [
@@ -247,7 +252,7 @@
     const getSess = () => { const v = Remember.storage().getItem(K + "session"); return v ? JSON.parse(v) : null; };
     const setSess = id => { [LS, SS].forEach(st => st && st.removeItem(K + "session")); if (id) Remember.storage().setItem(K + "session", JSON.stringify(id)); };
     const me = () => { const id = getSess(); return id ? sget("users", []).find(u => u.id === id) : null; };
-    const sessionObj = () => { const u = me(); return u ? { user: { id: u.id, email: u.email } } : null; };
+    const sessionObj = () => { const u = me(); return u ? { user: { id: u.id, email: u.email, user_metadata: { display_name: u.display_name } } } : null; };
     const roleOf = u => sget("roles", []).find(r => r.id === u.role_id) || null;
     const can = p => { const u = me(); if (!u || !u.active) return false; const r = roleOf(u); return !!r && (r.is_super || r.permissions.includes(p)); };
     const isSuper = () => { const u = me(); const r = u && roleOf(u); return !!(r && r.is_super && u.active); };
@@ -300,7 +305,7 @@
       async access() {
         const u = me(); if (!u) return null; const r = roleOf(u);
         return { id: u.id, email: u.email, username: u.username || null, display_name: u.display_name, active: u.active,
-                 discord_name: u.discord_name || null, avatar_url: null, discord_linked: !!u.discord_name, role: r ? r.name : null, role_id: u.role_id,
+                 discord_name: u.discord_name || null, avatar_url: null, discord_linked: !!u.discord_name, has_password: !!u.password, role: r ? r.name : null, role_id: u.role_id,
                  is_super: !!(r && r.is_super), permissions: r ? (r.is_super ? ALL_PERMS : r.permissions) : [] };
       },
       async updateMyName(name) { const users = sget("users", []); users.find(x => x.id === getSess()).display_name = name; sset("users", users); },
@@ -321,8 +326,9 @@
       async updateApplication(id, patch) { if (!can("applications.view")) deny(); const a = sget("apps", []); Object.assign(a.find(x => x.id === id), patch); sset("apps", a); },
       async deleteApplication(id) { if (!can("applications.view")) deny(); sset("apps", sget("apps", []).filter(x => x.id !== id)); },
       async listUsers() {
-        if (!can("users.manage")) return [Object.assign({}, me(), { password: undefined })];
-        return sget("users", []).map(u => Object.assign({}, u, { password: undefined }));
+        const strip = u => Object.assign({}, u, { password: undefined, has_password: !!u.password });
+        if (!can("users.manage")) return [strip(me())];
+        return sget("users", []).map(strip);
       },
       async updateUser(id, patch) {
         await wait();
@@ -331,6 +337,9 @@
         if (("role_id" in patch && patch.role_id !== u.role_id) || ("active" in patch && patch.active !== u.active)) {
           if (!can("users.manage")) deny("You do not have permission to change ranks or account status");
           const oldS = (roles.find(r => r.id === u.role_id) || {}).is_super, newS = (roles.find(r => r.id === (patch.role_id || u.role_id)) || {}).is_super;
+          const nr = roles.find(r => r.id === patch.role_id);
+          if ("role_id" in patch && nr && (nr.is_super || nr.permissions.length) && !u.password)
+            deny("Officer and admin ranks need a verified email account with a password. Ask them to set a password in My Account first.");
           if ((oldS || newS) && !isSuper()) deny("Only a Super Admin can grant or change Super Admin accounts");
           const willActive = "active" in patch ? patch.active : u.active;
           if (oldS && (!newS || !willActive) && !users.some(x => x.id !== u.id && x.active && (roles.find(r => r.id === x.role_id) || {}).is_super))
