@@ -174,6 +174,17 @@
         if (a) await c.from("profiles").update({ last_seen_at: new Date().toISOString() }).eq("id", a.id);
         return a;
       },
+      /* ---- WoW Forever characters (looked up by the database through Blizzard's API) ---- */
+      wowSupported: true,
+      async wowList() { const c = await sb(); const s = await this.session(); if (!s) return [];
+        return ok(await c.from("wow_characters").select("*").eq("user_id", s.user.id).order("is_main", { ascending: false }).order("created_at")); },
+      async wowLink(name) { const c = await sb(); return ok(await c.rpc("link_wow_character", { full_name: name })); },
+      async wowRefresh(id) { const c = await sb(); return ok(await c.rpc("refresh_wow_character", { cid: id })); },
+      async wowUnlink(id) { const c = await sb(); ok(await c.rpc("unlink_wow_character", { cid: id })); },
+      async wowSetMain(id) { const c = await sb(); ok(await c.rpc("set_main_wow_character", { cid: id })); },
+      async setPicture(src) { const c = await sb(); return ok(await c.rpc("set_profile_picture", { src })); },
+      async blizzardStatus() { const c = await sb(); return ok(await c.rpc("blizzard_status")); },
+      async setBlizzardKeys(id, secret) { const c = await sb(); ok(await c.rpc("set_blizzard_keys", { cid: id, csecret: secret })); },
       async updateMyName(name) {
         const c = await sb(); const s = await this.session();
         ok(await c.from("profiles").update({ display_name: name }).eq("id", s.user.id));
@@ -196,6 +207,11 @@
         const flags = ok(await c.rpc("account_flags")) || [];
         const m = Object.fromEntries(flags.map(f => [f.id, f]));
         users.forEach(u => { const f = m[u.id] || {}; u.has_password = !!f.has_password; u.providers = f.providers || []; });
+        try {
+          const mains = ok(await c.from("wow_characters").select("user_id,name,level,class,avatar_url").eq("is_main", true)) || [];
+          const mm = Object.fromEntries(mains.map(x => [x.user_id, x]));
+          users.forEach(u => (u.main_char = mm[u.id] || null));
+        } catch (e) {}
         return users;
       },
       async updateUser(id, patch) { const c = await sb(); ok(await c.from("profiles").update(patch).eq("id", id)); },
@@ -334,6 +350,32 @@
                  twitch_name: u.twitch_name || null, twitch_login: u.twitch_login || null, twitch_avatar_url: null, twitch_linked: !!u.twitch_login, has_password: !!u.password, role: r ? r.name : null, role_id: u.role_id,
                  is_super: !!(r && r.is_super), permissions: r ? (r.is_super ? ALL_PERMS : r.permissions) : [] };
       },
+      /* ---- WoW Forever characters: demo makes up character details so the screens can be tried ---- */
+      wowSupported: true,
+      async wowList() { const id = getSess(); return sget("wow", []).filter(w => w.user_id === id).sort((a, b) => (b.is_main - a.is_main) || a.created_at.localeCompare(b.created_at)); },
+      async wowLink(name) {
+        await wait(); const id = getSess(); if (!id) deny("Sign in first.");
+        const slug = (name || "").trim().toLowerCase().replace(/\s+/g, "-");
+        if (!/^[a-z\u00c0-\u024f]{2,24}-[a-z\u00c0-\u024f]{2,24}$/.test(slug)) deny('Enter your character\'s first name and surname, like "Thrall Doomhammer".');
+        const all = sget("wow", []); const ex = all.find(w => w.slug === slug);
+        if (ex && ex.user_id !== id) deny("That character is already linked to another member. Ask an officer if it's yours.");
+        if (ex) return ex;
+        const mine = all.filter(w => w.user_id === id); if (mine.length >= 5) deny("You can link up to 5 characters. Unlink one first.");
+        const h = [...slug].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
+        const cls = SP.CLASSES[h % SP.CLASSES.length], races = ["Orc", "Troll", "Tauren", "Undead"];
+        const nice = slug.split("-").map(x => x[0].toUpperCase() + x.slice(1)).join(" ");
+        const w = { id: uid(), user_id: id, region: "us", slug, name: nice, level: 40 + (h % 21), class: cls, race: races[h % 4], faction: "Horde",
+          guild: "Somebody Pulled", ruleset: "PvP", item_level: 50 + (h % 25), last_login: new Date(Date.now() - (h % 72) * 36e5).toISOString(),
+          avatar_url: null, inset_url: null, main_url: null, is_main: mine.length === 0, fetched_at: new Date().toISOString(), created_at: new Date().toISOString() };
+        all.push(w); sset("wow", all); return w;
+      },
+      async wowRefresh(id) { await wait(); const all = sget("wow", []); const w = all.find(x => x.id === id); if (w) { w.fetched_at = new Date().toISOString(); sset("wow", all); } return w; },
+      async wowUnlink(id) { await wait(); let all = sget("wow", []); const w = all.find(x => x.id === id); all = all.filter(x => x.id !== id);
+        if (w && w.is_main) { const n = all.find(x => x.user_id === w.user_id); if (n) n.is_main = true; } sset("wow", all); },
+      async wowSetMain(id) { const me_ = getSess(); const all = sget("wow", []); all.forEach(x => { if (x.user_id === me_) x.is_main = x.id === id; }); sset("wow", all); },
+      async setPicture() { deny("Character portraits come from Blizzard, so picking one works once the site is connected to Supabase."); },
+      async blizzardStatus() { return { configured: false, demo: true }; },
+      async setBlizzardKeys() { deny("Blizzard API keys can only be saved once the site is connected to Supabase."); },
       async updateMyName(name) { const users = sget("users", []); users.find(x => x.id === getSess()).display_name = name; sset("users", users); },
       async usernameAvailable(u) {
         return /^[A-Za-z0-9_.-]{3,20}$/.test(u || "") && !sget("users", []).some(x => (x.username || "").toLowerCase() === u.toLowerCase());
@@ -353,7 +395,8 @@
       async deleteApplication(id) { if (!can("applications.view")) deny(); sset("apps", sget("apps", []).filter(x => x.id !== id)); },
       async listUsers() {
         const strip = u => Object.assign({}, u, { password: undefined, has_password: !!u.password,
-          providers: [u.password && "email", u.discord_name && "discord", u.twitch_login && "twitch", ...(u.providers || [])].filter(Boolean) });
+          providers: [u.password && "email", u.discord_name && "discord", u.twitch_login && "twitch", ...(u.providers || [])].filter(Boolean),
+          main_char: sget("wow", []).find(w => w.user_id === u.id && w.is_main) || null });
         if (!can("users.manage")) return [strip(me())];
         return sget("users", []).map(strip);
       },

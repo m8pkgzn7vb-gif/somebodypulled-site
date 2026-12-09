@@ -46,7 +46,8 @@ function captchaToken(form) {
 }
 function resetCaptcha(form) { const el = form && form.querySelector("[data-captcha]"); if (el && el.dataset.wid && window.turnstile) window.turnstile.reset(el.dataset.wid); }
 
-const avatar = (url, name, size = 26) => url && /^https:\/\/(cdn\.discordapp\.com|static-cdn\.jtvnw\.net)\//.test(url)
+const PIC_OK = /^https:\/\/(cdn\.discordapp\.com|static-cdn\.jtvnw\.net|lh3\.googleusercontent\.com|[a-z0-9.-]+\.worldofwarcraft\.com|[a-z0-9.-]+\.blizzard\.com)\//;
+const avatar = (url, name, size = 26) => url && PIC_OK.test(url)
   ? `<img src="${esc(url)}" alt="" width="${size}" height="${size}" style="border-radius:50%;vertical-align:middle;margin-right:8px;border:1px solid var(--gold-lo)">`
   : "";
 const fmtDate = d => d ? new Date(d).toLocaleString([], { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : "—";
@@ -680,7 +681,8 @@ async function pgAccounts() {
       ${users.map(u => {
         const r = roles.find(x => x.id === u.role_id); const lockSuper = r && r.is_super && !ACC.is_super;
         return `<tr data-id="${esc(u.id)}">
-          <td class="who-cell"><b>${avatar(u.avatar_url || u.twitch_avatar_url, u.display_name)}${esc(u.display_name || "—")}</b>${u.id === ACC.id ? '<span class="you">YOU</span>' : ""}<small>${u.username ? "@" + esc(u.username) + " · " : ""}${esc(u.email || "")}</small></td>
+          <td class="who-cell"><b>${avatar(u.picture_url || u.avatar_url || u.twitch_avatar_url, u.display_name)}${esc(u.display_name || "—")}</b>${u.id === ACC.id ? '<span class="you">YOU</span>' : ""}<small>${u.username ? "@" + esc(u.username) + " · " : ""}${esc(u.email || "")}</small>${u.main_char
+            ? `<small class="main-char">${SP.emblem(u.main_char.class, 15)} <span style="color:${SP.classColor(u.main_char.class)}">${esc(u.main_char.name || "")}</span> · ${esc(u.main_char.level || "?")} ${esc(u.main_char.class || "")}</small>` : ""}</td>
           <td>${u.has_password ? '<span class="prov email">Email + password</span> ' : ""}${u.provider === "discord" || u.discord_name || u.discord_id
               ? `<span class="prov discord" title="${esc(u.discord_name || "")}">Discord${u.discord_name ? ": " + esc(u.discord_name) : ""}</span> ` : ""}${u.twitch_login
               ? `<a class="prov twitch" href="https://www.twitch.tv/${esc(u.twitch_login)}" target="_blank" rel="noopener" title="Open Twitch channel">Twitch: ${esc(u.twitch_name || u.twitch_login)}</a> ` : ""}${(u.providers || []).includes("google") ? '<span class="prov google">Google</span> ' : ""}${(u.providers || []).includes("apple") ? '<span class="prov apple">Apple</span>' : ""}
@@ -772,10 +774,27 @@ async function pgSettings() {
     { key: "appleLogin", label: "Show “Sign in with Apple”", type: "bool", w: 3 },
     { key: "signupNote", label: "Note shown on the sign-up form", type: "text" },
   ];
+  const wowFields = [
+    { key: "wowRegion", label: "WoW Forever region", type: "select", w: 2, options: [["us", "Americas & Oceania (US)"], ["eu", "Europe (EU)"], ["kr", "Korea (KR)"], ["tw", "Taiwan (TW)"]] },
+    { key: "wowGuild", label: "Guild name characters must be in", type: "text", w: 2 },
+    { key: "wowRequireGuild", label: "Only allow characters in that guild", type: "bool", w: 2 },
+  ];
+  let bz = null; try { bz = await S.blizzardStatus(); } catch (e) {}
   $("#page").innerHTML = `
     <div class="panelbox"><h2>Sign-in options</h2><p class="help">Controls how people sign in. Discord, Twitch, Google and Apple sign-in each also need their provider switched on in Supabase (Authentication → Providers) — only tick the ones you've set up.</p>
       <div class="fgrid" id="form"></div>
       <div class="savebar" style="position:static;padding:0"><button class="btn primary" id="save2">Save sign-in options</button></div></div>
+    <div class="panelbox"><h2>WoW Forever characters</h2><p class="help">Members link their characters under My Account; level, class, guild and portrait come from Blizzard's WoW Forever armory.
+      Requiring the guild stops people claiming characters that aren't in the guild. Each character can only be linked to one site account.</p>
+      <div class="fgrid" id="wowForm"></div>
+      <div class="savebar" style="position:static;padding:0"><button class="btn primary" id="saveWow">Save character options</button></div>
+      <h3 style="font-size:15px;margin:18px 0 6px">Blizzard API keys</h3>
+      <p class="help">${bz && bz.configured ? `<span class="mfa-on">✓ CONNECTED</span> Client ${esc(bz.client_id_hint || "")}${bz.last_error ? ` — <b>last error:</b> ${esc(bz.last_error)}` : ""}`
+        : `Not set up yet${bz && bz.demo ? " (demo mode)" : ""}. Create a free API client at <a href="https://develop.battle.net/access/clients" target="_blank" rel="noopener">develop.battle.net</a> (sign in with Battle.net → Create Client; any name; redirect URL <code>https://somebodypulled.gg</code>; tick "I do not have a service URL"), then paste its Client ID and Client Secret here.`}
+        The secret is stored where no browser can read it. Only a Super Admin can change it.</p>
+      <div class="fgrid"><label class="field w3"><span>Client ID</span><input class="inp" id="bzId" autocomplete="off" spellcheck="false"></label>
+        <label class="field w3"><span>Client Secret</span><input class="inp" id="bzSecret" type="password" autocomplete="new-password" spellcheck="false"></label></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px">${bz && bz.configured ? '<button class="btn danger" id="bzClear">Remove keys</button>' : ""}<button class="btn" id="bzSave"${ACC.is_super ? "" : " disabled title=\"Super Admin only\""}>Save API keys</button></div></div>
     <div class="panelbox"><h2>Applications → Discord</h2><p class="help">Paste a Discord webhook URL and every new application is posted to that channel. In Discord: channel settings → Integrations → Webhooks → New Webhook → Copy URL. Kept private — only people with Settings access can see it.</p>
       <label class="field"><span>Discord webhook URL</span><input class="inp" id="hook" type="url" value="${esc(hook)}" placeholder="https://discord.com/api/webhooks/…"></label>
       <div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn" id="saveHook">Save webhook</button></div></div>
@@ -787,6 +806,18 @@ async function pgSettings() {
   form._render(); bindForm(form, fields);
   saveHandler = async () => { try { await S.saveContent("auth", W); C.auth = clone(W); setDirty(false); toast("Sign-in options saved"); } catch (e) { toast("Save failed: " + e.message, 5000); } };
   $("#save2").addEventListener("click", saveHandler);
+  const wf = $("#wowForm");
+  wf._render = () => { wf.innerHTML = wowFields.map(f => fieldHTML(f, W[f.key], f.key)).join(""); };
+  wf._render(); bindForm(wf, wowFields);
+  $("#saveWow").addEventListener("click", saveHandler);
+  $("#bzSave").addEventListener("click", async () => {
+    const id = $("#bzId").value.trim(), sec = $("#bzSecret").value.trim();
+    if (!id || !sec) return toast("Paste both the Client ID and the Client Secret", 4000);
+    try { await S.setBlizzardKeys(id, sec); $("#bzSecret").value = ""; toast("Blizzard API keys saved"); pgSettings(); } catch (e) { toast(e.message, 5000); } });
+  const bc = $("#bzClear");
+  bc && bc.addEventListener("click", async () => {
+    if (!bc.dataset.armed) { bc.dataset.armed = 1; bc.textContent = "Click again to remove"; return; }
+    try { await S.setBlizzardKeys("", ""); toast("Keys removed — character lookups are off"); pgSettings(); } catch (e) { toast(e.message, 5000); } });
   $("#saveHook").addEventListener("click", async () => {
     const v = $("#hook").value.trim();
     if (v && !/^https:\/\/(discord|discordapp)\.com\/api\/webhooks\//.test(v)) return toast("That isn't a Discord webhook URL", 4000);
@@ -802,6 +833,10 @@ async function pgMe() {
       <div class="field w3"><span>&nbsp;</span><button class="btn" id="saveUser" style="justify-self:start">Save username</button></div></div>
       <p class="help">Rank: <span class="rank-pill ${ACC.is_super ? "super" : ""}">${esc(ACC.role || "No rank")}</span></p>
       <div style="display:flex;justify-content:flex-end"><button class="btn" id="saveName">Save name</button></div></div>
+    <div class="panelbox"><h2>WoW Forever characters</h2><p class="help">Link your characters in &lt;${esc((C && C.auth && C.auth.wowGuild) || "the guild")}&gt;. Level, class, guild and portrait come from Blizzard's WoW Forever armory; a character shows up there once it's level 10 and has logged out.</p>
+      <form id="wowLinkForm" class="wow-link"><input class="inp" id="wowName" maxlength="50" placeholder="First name and surname, e.g. Thrall Doomhammer" autocomplete="off" spellcheck="false"><button class="btn primary" type="submit">Link character</button></form>
+      <div id="wowList"><p class="muted">Loading…</p></div></div>
+    <div class="panelbox"><h2>Profile picture</h2><p class="help">Pick the picture shown next to your name on the site.</p><div id="picBox"><p class="muted">Loading…</p></div></div>
     <div class="panelbox"><h2>${ACC.has_password === false ? "Set a password" : "Change password"}</h2>
       ${ACC.has_password === false ? `<p class="help">Your account signs in with ${esc(((ACC.providers || []).filter(x => x !== "email").map(x => x[0].toUpperCase() + x.slice(1)).join(" / ")) || "a linked account")}. Adding a password lets you also sign in with your email or username — and it's required before you can be given an officer or admin rank.</p>` : ""}
       <div class="fgrid"><label class="field w3"><span>New password</span><input class="inp" id="pw1" type="password" minlength="8" autocomplete="new-password"></label>
@@ -844,6 +879,67 @@ async function pgMe() {
       try { await S.unlink(b.dataset.unlink); ACC = await S.access(); buildNav(); toast(PROV[b.dataset.unlink] + " unlinked"); drawConn(); } catch (e) { toast(e.message, 5000); } }));
   };
   drawConn().catch(e => (cbox.innerHTML = `<div class="msg err">${esc(e.message)}</div>`));
+
+  /* ---- WoW Forever characters + profile picture ---- */
+  const region = ((C && C.auth && C.auth.wowRegion) || "us").toLowerCase();
+  const armory = w => `https://worldofwarcraft.blizzard.com/${w.region === "eu" ? "en-gb" : w.region === "kr" ? "ko-kr" : w.region === "tw" ? "zh-tw" : "en-us"}/forever/${esc(w.region || region)}/armory/character/${encodeURIComponent(w.slug)}`;
+  const ago = d => { if (!d) return "never"; const m = Math.round((Date.now() - new Date(d)) / 6e4); return m < 2 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " days ago"; };
+  const portrait = (w, size) => PIC_OK.test(w.avatar_url || "")
+    ? `<img src="${esc(w.avatar_url)}" alt="" width="${size}" height="${size}" style="border-radius:8px;border:2px solid ${SP.classColor(w.class)}">` : SP.emblem(w.class, size);
+  let chars = [];
+  const drawPics = () => {
+    const opts = [];
+    chars.filter(w => PIC_OK.test(w.avatar_url || "")).forEach(w => opts.push({ src: "character:" + w.id, url: w.avatar_url, label: w.name }));
+    if (PIC_OK.test(ACC.avatar_url || "")) opts.push({ src: "discord", url: ACC.avatar_url, label: "Discord" });
+    if (PIC_OK.test(ACC.twitch_avatar_url || "")) opts.push({ src: "twitch", url: ACC.twitch_avatar_url, label: "Twitch" });
+    opts.push({ src: "none", url: null, label: "No picture" });
+    $("#picBox").innerHTML = (opts.length === 1 ? `<p class="muted" style="margin:0 0 10px">Link a character (once its portrait is ready), Discord or Twitch to choose a picture.</p>` : "")
+      + `<div class="pic-grid">${opts.map(o => `<button class="pic-opt${(o.url || null) === (ACC.picture_url || null) ? " on" : ""}" data-src="${esc(o.src)}" type="button">
+          ${o.url ? `<img src="${esc(o.url)}" alt="">` : `<span class="pic-none">—</span>`}<small>${esc(o.label)}</small></button>`).join("")}</div>`;
+    $$(".pic-opt", $("#picBox")).forEach(b => b.addEventListener("click", async () => {
+      try { await S.setPicture(b.dataset.src); ACC = await S.access(); toast("Profile picture updated"); drawPics(); } catch (e) { toast(e.message, 5000); } }));
+  };
+  const drawChars = () => {
+    const box = $("#wowList");
+    box.innerHTML = chars.length ? chars.map(w => `<div class="wchar" data-id="${esc(w.id)}" style="--cc:${SP.classColor(w.class)}">
+        <div class="wpic">${portrait(w, 56)}</div>
+        <div class="winfo"><b>${esc(w.name || w.slug)}</b>${w.is_main ? ' <span class="prov main">MAIN</span>' : ""}
+          <small>Level ${esc(w.level ?? "?")} ${esc(w.race || "")} <span style="color:var(--cc)">${esc(w.class || "")}</span>${w.faction ? " · " + esc(w.faction) : ""}${w.ruleset ? " · " + esc(w.ruleset) : ""}</small>
+          <small>${w.guild ? "&lt;" + esc(w.guild) + "&gt;" : "No guild"}${w.item_level ? " · item level " + esc(w.item_level) : ""} · updated ${ago(w.fetched_at)}${!w.avatar_url && S.mode !== "demo" ? " · portrait not ready yet" : ""}</small></div>
+        <div class="wact"><a class="btn sm" href="${armory(w)}" target="_blank" rel="noopener">Armory ↗</a>
+          <button class="btn sm" data-act="refresh">Refresh</button>
+          ${w.is_main ? "" : '<button class="btn sm" data-act="main">Make main</button>'}
+          <button class="btn sm danger" data-act="unlink">Unlink</button></div></div>`).join("")
+      : `<p class="muted" style="margin:0">No characters linked yet.</p>`;
+    $$(".wchar", box).forEach(el => {
+      const id = el.dataset.id;
+      $$("[data-act]", el).forEach(b => b.addEventListener("click", async () => {
+        const act = b.dataset.act;
+        if (act === "unlink" && !b.dataset.armed) { b.dataset.armed = 1; b.textContent = "Click again"; return; }
+        b.disabled = true;
+        try {
+          if (act === "refresh") { await S.wowRefresh(id); toast("Character updated from the armory"); }
+          if (act === "main") { await S.wowSetMain(id); toast("Main character set"); }
+          if (act === "unlink") { await S.wowUnlink(id); toast("Character unlinked"); ACC = await S.access(); }
+          await loadChars();
+        } catch (e) { toast(e.message, 6000); b.disabled = false; }
+      }));
+    });
+  };
+  const loadChars = async () => { chars = await S.wowList(); drawChars(); drawPics(); };
+  loadChars().then(async () => {
+    /* quietly refresh characters not updated in the last day (one at a time) */
+    for (const w of chars.filter(x => !x.fetched_at || Date.now() - new Date(x.fetched_at) > 864e5)) { try { await S.wowRefresh(w.id); } catch (e) { break; } }
+    if (chars.some(x => !x.fetched_at || Date.now() - new Date(x.fetched_at) > 864e5)) loadChars().catch(() => {});
+  }).catch(e => ($("#wowList").innerHTML = `<div class="msg err">${esc(e.message)}</div>`));
+  $("#wowLinkForm").addEventListener("submit", async e => {
+    e.preventDefault(); const inp = $("#wowName"), btn = e.target.querySelector("button");
+    if (!inp.value.trim()) return;
+    btn.disabled = true; btn.textContent = "Looking up…";
+    try { const w = await S.wowLink(inp.value); inp.value = ""; toast(`${(w && w.name) || "Character"} linked`); await loadChars(); }
+    catch (err) { toast(err.message, 7000); }
+    btn.disabled = false; btn.textContent = "Link character";
+  });
   const box = $("#mfaBox");
   const drawMfa = async () => {
     if (!S.mfaSupported) { box.innerHTML = `<p class="muted" style="margin:0">Available once the site is connected to the database (not in demo mode).</p>`; return; }

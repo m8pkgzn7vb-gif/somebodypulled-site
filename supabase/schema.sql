@@ -77,6 +77,7 @@ alter table public.profiles add column if not exists twitch_id         text;
 alter table public.profiles add column if not exists twitch_login      text;
 alter table public.profiles add column if not exists twitch_name       text;
 alter table public.profiles add column if not exists twitch_avatar_url text;
+alter table public.profiles add column if not exists picture_url       text;   -- the picture the member chose for the site
 
 -- Rate-limit counters (failed sign-ins, applications) keyed by a hashed IP; kept 1 day.
 -- No policies = only server functions can touch it.
@@ -170,6 +171,7 @@ language sql stable security definer set search_path = public, auth as $$
     'has_mfa', exists (select 1 from auth.mfa_factors f where f.user_id = pr.id and f.status = 'verified'),
     'has_password', has_email_login(pr.id),
     'providers', coalesce((select to_jsonb(array_agg(distinct i.provider)) from auth.identities i where i.user_id = pr.id), '[]'::jsonb),
+    'picture_url', pr.picture_url,
     'permissions', case when r.is_super then
         array['content.general','content.welcome','content.raids','content.join','content.about','content.accomplishments','content.roster','stream.manage','applications.view','users.manage','roles.manage','settings.manage']
       else coalesce(r.permissions,'{}') end)
@@ -330,6 +332,7 @@ begin
   if auth.uid() is not null then   -- browser request: Discord details only come from Discord itself
     new.discord_id := old.discord_id; new.discord_name := old.discord_name; new.avatar_url := old.avatar_url;
     new.twitch_id := old.twitch_id; new.twitch_login := old.twitch_login; new.twitch_name := old.twitch_name; new.twitch_avatar_url := old.twitch_avatar_url;
+    if current_setting('sp.allow_picture', true) is distinct from 'on' then new.picture_url := old.picture_url; end if;
   end if;
 
   if new.role_id is distinct from old.role_id or new.active is distinct from old.active then
@@ -561,6 +564,276 @@ drop policy if exists private_all on public.private_settings;
 create policy private_all on public.private_settings for all to authenticated
   using (has_perm('settings.manage') and (key <> 'super_admin_email' or is_super()))
   with check (has_perm('settings.manage') and (key <> 'super_admin_email' or is_super()));
+
+-- ---------------------------------------------------------------------
+-- WoW Forever characters (Blizzard Battle.net API, called from the database)
+-- ---------------------------------------------------------------------
+-- The Blizzard API needs a secret key, so lookups run here instead of in the browser.
+-- Uses the "http" extension (pgsql-http). Settings for region and guild live in site_content 'auth'.
+do $$ begin
+  create extension if not exists http with schema extensions;
+exception when others then raise notice 'http extension not available here: %', sqlerrm;
+end $$;
+
+
+-- Blizzard API client (from develop.battle.net). Write-only from the admin page; never readable from the browser.
+create table if not exists public.blizzard_api (
+  id            int primary key default 1 check (id = 1),
+  client_id     text,
+  client_secret text,
+  token         text,
+  token_expires timestamptz,
+  last_error    text,
+  updated_at    timestamptz default now()
+);
+insert into public.blizzard_api (id) values (1) on conflict (id) do nothing;
+
+create table if not exists public.wow_characters (
+  id           uuid primary key default gen_random_uuid(),
+  user_id      uuid not null references auth.users(id) on delete cascade,
+  region       text not null default 'us' check (region in ('us','eu','kr','tw')),
+  slug         text not null,                   -- "firstname-surname", lowercase
+  name         text,
+  level        int,
+  class        text,
+  race         text,
+  faction      text,
+  guild        text,
+  ruleset      text,
+  item_level   int,
+  last_login   timestamptz,
+  avatar_url   text,                            -- small portrait
+  inset_url    text,                            -- bust render
+  main_url     text,                            -- full render
+  is_main      boolean not null default false,
+  fetched_at   timestamptz,
+  created_at   timestamptz not null default now()
+);
+create unique index if not exists wow_characters_unique on public.wow_characters (region, slug);   -- one owner per character
+create index if not exists wow_characters_user on public.wow_characters (user_id);
+
+-- settings (public, non-secret) for character linking
+create or replace function public.wow_setting(k text, fallback text) returns text
+language sql stable security definer set search_path = public as $$
+  select coalesce((select value->>k from site_content where key = 'auth'), fallback);
+$$;
+
+-- Battle.net app token (client credentials), cached until it expires
+create or replace function public.bnet_token() returns text
+language plpgsql volatile security definer set search_path = public, extensions as $$
+declare b blizzard_api; r record; j jsonb;
+begin
+  select * into b from blizzard_api where id = 1 for update;
+  if b.client_id is null or b.client_secret is null then
+    raise exception 'Character lookups are not set up yet. A Super Admin needs to add the Blizzard API keys in Settings.';
+  end if;
+  if b.token is not null and b.token_expires > now() + interval '5 minutes' then return b.token; end if;
+  perform set_config('http.timeout_msec', '8000', true);
+  select * into r from http((
+    'POST', 'https://oauth.battle.net/token',
+    array[http_header('Authorization', 'Basic ' || replace(encode(convert_to(b.client_id || ':' || b.client_secret, 'UTF8'), 'base64'), E'\n', ''))],
+    'application/x-www-form-urlencoded', 'grant_type=client_credentials')::http_request);
+  if r.status <> 200 then
+    update blizzard_api set last_error = 'Token request failed (' || r.status || ')', updated_at = now() where id = 1;
+    raise exception 'Blizzard rejected the API keys (status %). Check them in Settings.', r.status;
+  end if;
+  j := r.content::jsonb;
+  update blizzard_api set token = j->>'access_token',
+         token_expires = now() + make_interval(secs => coalesce((j->>'expires_in')::int, 3600)),
+         last_error = null, updated_at = now() where id = 1;
+  return j->>'access_token';
+end $$;
+
+-- GET a Forever profile endpoint; returns null on 404
+create or replace function public.bnet_get(region text, path text) returns jsonb
+language plpgsql volatile security definer set search_path = public, extensions as $$
+declare r record; tok text := bnet_token();
+begin
+  perform set_config('http.timeout_msec', '8000', true);
+  select * into r from http((
+    'GET', 'https://' || region || '.api.blizzard.com' || path
+           || case when position('?' in path) > 0 then '&' else '?' end
+           || 'namespace=profile-forever-' || region || '&locale=en_US',
+    array[http_header('Authorization', 'Bearer ' || tok)], null, null)::http_request);
+  if r.status = 404 then return null; end if;
+  if r.status = 401 then   -- token expired early: forget it so the next call gets a new one
+    update blizzard_api set token = null where id = 1;
+    raise exception 'Blizzard login expired, please try again.';
+  end if;
+  if r.status <> 200 then raise exception 'Blizzard API error (status %). Try again in a minute.', r.status; end if;
+  return r.content::jsonb;
+end $$;
+
+create or replace function public.wow_img(u text) returns text
+language sql immutable as $$
+  select case when u ~ '^https://[a-z0-9.-]+\.(worldofwarcraft|blizzard)\.com/' then u end;
+$$;
+
+-- Fetch profile + media for one stored character and save it
+create or replace function public.wow_fetch(cid uuid) returns wow_characters
+language plpgsql volatile security definer set search_path = public, extensions as $$
+declare c wow_characters; p jsonb; m jsonb; av text; ins text; mn text; old_av text;
+begin
+  select * into c from wow_characters where id = cid;
+  old_av := c.avatar_url;
+  p := bnet_get(c.region, '/profile/wow/character/' || urlencode(c.slug));
+  if p is null then
+    raise exception 'Character not found on WoW Forever (%). Characters appear on Blizzard''s armory once they reach level 10 and log out.', c.slug;
+  end if;
+  begin
+    m := bnet_get(c.region, '/profile/wow/character/' || urlencode(c.slug) || '/character-media');
+  exception when others then m := null;   -- portraits lag behind profiles; never fail the link over them
+  end;
+  if m is not null then
+    select x->>'value' into av  from jsonb_array_elements(coalesce(m->'assets','[]')) x where x->>'key' = 'avatar'   limit 1;
+    select x->>'value' into ins from jsonb_array_elements(coalesce(m->'assets','[]')) x where x->>'key' = 'inset'    limit 1;
+    select x->>'value' into mn  from jsonb_array_elements(coalesce(m->'assets','[]')) x where x->>'key' in ('main-raw','main') order by x->>'key' desc limit 1;
+    av := coalesce(av, m->>'avatar_url'); ins := coalesce(ins, m->>'bust_url'); mn := coalesce(mn, m->>'render_url');
+  end if;
+  update wow_characters set
+    name       = left(trim(coalesce(p->>'name','') || ' ' || coalesce(p->>'surname','')), 60),
+    level      = (p->>'level')::int,
+    class      = left(coalesce(p->'character_class'->>'name', p->'class'->>'name'), 30),
+    race       = left(p->'race'->>'name', 30),
+    faction    = left(coalesce(p->'faction'->>'name', p->'faction'->>'type'), 20),
+    guild      = left(p->'guild'->>'name', 60),
+    ruleset    = left(coalesce(p->'ruleset'->>'name', p->>'ruleset'), 40),
+    item_level = coalesce((p->>'equipped_item_level')::int, (p->>'average_item_level')::int),
+    last_login = case when p ? 'last_login_timestamp' then to_timestamp((p->>'last_login_timestamp')::bigint / 1000.0) end,
+    avatar_url = coalesce(wow_img(av), avatar_url),
+    inset_url  = coalesce(wow_img(ins), inset_url),
+    main_url   = coalesce(wow_img(mn), main_url),
+    fetched_at = now()
+  where id = cid returning * into c;
+  -- a member using this character's portrait as their site picture gets the fresh one
+  if old_av is not null and c.avatar_url is distinct from old_av then
+    perform set_config('sp.allow_picture', 'on', true);
+    update profiles set picture_url = c.avatar_url where id = c.user_id and picture_url = old_av;
+  end if;
+  return c;
+end $$;
+
+-- Link a character by "Firstname Surname"
+create or replace function public.link_wow_character(full_name text) returns wow_characters
+language plpgsql volatile security definer set search_path = public, extensions as $$
+declare uid uuid := auth.uid(); reg text := lower(wow_setting('wowRegion', 'us'));
+        s text; c wow_characters; want_guild text; owner uuid; n int;
+begin
+  if uid is null then raise exception 'Sign in first.'; end if;
+  s := lower(regexp_replace(trim(coalesce(full_name, '')), '\s+', '-', 'g'));
+  if s !~ '^[[:alpha:]]{2,24}-[[:alpha:]]{2,24}$' then
+    raise exception 'Enter your character''s first name and surname, like "Thrall Doomhammer".';
+  end if;
+  if reg not in ('us','eu','kr','tw') then reg := 'us'; end if;
+  if rate_over('wowlink', uid::text, 20, interval '1 hour') then raise exception 'Too many lookups. Try again in an hour.'; end if;
+  perform rate_note('wowlink', uid::text);
+  select user_id into owner from wow_characters where region = reg and slug = s;
+  if owner is not null and owner <> uid then
+    raise exception 'That character is already linked to another member. Ask an officer if it''s yours.';
+  end if;
+  select count(*) into n from wow_characters where user_id = uid;
+  if owner is null and n >= 5 then raise exception 'You can link up to 5 characters. Unlink one first.'; end if;
+  insert into wow_characters (user_id, region, slug, is_main) values (uid, reg, s, n = 0)
+    on conflict (region, slug) do nothing;
+  select * into c from wow_characters where region = reg and slug = s;
+  begin
+    c := wow_fetch(c.id);
+  exception when others then
+    if owner is null then delete from wow_characters where id = c.id; end if;   -- don't keep a failed new link
+    raise;
+  end;
+  want_guild := nullif(trim(wow_setting('wowGuild', 'Somebody Pulled')), '');
+  if coalesce(wow_setting('wowRequireGuild', 'true'), 'true') <> 'false' and want_guild is not null
+     and lower(coalesce(c.guild, '')) <> lower(want_guild) then
+    delete from wow_characters where id = c.id;
+    raise exception 'Only characters in <%> can be linked. % is %.', want_guild, coalesce(c.name, s),
+      case when c.guild is null then 'not in a guild' else 'in <' || c.guild || '>' end;
+  end if;
+  return c;
+end $$;
+
+create or replace function public.refresh_wow_character(cid uuid) returns wow_characters
+language plpgsql volatile security definer set search_path = public as $$
+declare c wow_characters;
+begin
+  select * into c from wow_characters where id = cid;
+  if c.id is null or (c.user_id <> auth.uid() and not has_perm('users.manage')) then raise exception 'Not your character.'; end if;
+  if c.fetched_at > now() - interval '5 minutes' then return c; end if;   -- recently updated; save API calls
+  return wow_fetch(cid);
+end $$;
+
+create or replace function public.unlink_wow_character(cid uuid) returns void
+language plpgsql volatile security definer set search_path = public as $$
+declare c wow_characters;
+begin
+  select * into c from wow_characters where id = cid;
+  if c.id is null then return; end if;
+  if c.user_id <> auth.uid() and not has_perm('users.manage') then raise exception 'Not your character.'; end if;
+  delete from wow_characters where id = cid;
+  perform set_config('sp.allow_picture', 'on', true);
+  update profiles set picture_url = null where id = c.user_id and picture_url = c.avatar_url;
+  if c.is_main then
+    update wow_characters set is_main = true where id = (select id from wow_characters where user_id = c.user_id order by created_at limit 1);
+  end if;
+end $$;
+
+create or replace function public.set_main_wow_character(cid uuid) returns void
+language plpgsql volatile security definer set search_path = public as $$
+begin
+  if not exists (select 1 from wow_characters where id = cid and user_id = auth.uid()) then raise exception 'Not your character.'; end if;
+  update wow_characters set is_main = (id = cid) where user_id = auth.uid();
+end $$;
+
+-- Choose the site profile picture: 'character:<id>', 'discord', 'twitch' or 'none'
+create or replace function public.set_profile_picture(src text) returns text
+language plpgsql volatile security definer set search_path = public as $$
+declare uid uuid := auth.uid(); u text;
+begin
+  if uid is null then raise exception 'Sign in first.'; end if;
+  if src like 'character:%' then
+    select avatar_url into u from wow_characters where user_id = uid and id::text = substr(src, 11);
+    if u is null then raise exception 'That character has no portrait yet. Try Refresh in a few hours.'; end if;
+  elsif src = 'discord' then select avatar_url into u from profiles where id = uid;
+  elsif src = 'twitch'  then select twitch_avatar_url into u from profiles where id = uid;
+  elsif src = 'none' then u := null;
+  else raise exception 'Unknown picture choice.';
+  end if;
+  perform set_config('sp.allow_picture', 'on', true);
+  update profiles set picture_url = u where id = uid;
+  return u;
+end $$;
+
+-- Super Admin: save or clear the Blizzard API keys (never readable back)
+create or replace function public.set_blizzard_keys(cid text, csecret text) returns void
+language plpgsql volatile security definer set search_path = public as $$
+begin
+  if not is_super() then raise exception 'Only a Super Admin can change the Blizzard API keys.'; end if;
+  update blizzard_api set client_id = nullif(trim(cid), ''), client_secret = nullif(trim(csecret), ''),
+         token = null, token_expires = null, last_error = null, updated_at = now() where id = 1;
+end $$;
+
+create or replace function public.blizzard_status() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select case when has_perm('settings.manage') then
+    jsonb_build_object('configured', client_id is not null and client_secret is not null,
+                       'client_id_hint', case when client_id is not null then left(client_id, 4) || '…' end,
+                       'last_error', last_error, 'updated_at', updated_at)
+  end from blizzard_api where id = 1;
+$$;
+
+alter table public.wow_characters enable row level security;
+alter table public.blizzard_api   enable row level security;
+revoke all on public.blizzard_api from anon, authenticated;
+drop policy if exists wow_read on public.wow_characters;
+create policy wow_read on public.wow_characters for select to authenticated
+  using (user_id = auth.uid() or has_perm('users.manage'));
+revoke insert, update, delete on public.wow_characters from anon, authenticated;
+grant select on public.wow_characters to authenticated;
+
+revoke all on function public.bnet_token(), public.bnet_get(text, text), public.wow_fetch(uuid), public.wow_setting(text, text) from public, anon, authenticated;
+grant execute on function public.link_wow_character(text), public.refresh_wow_character(uuid), public.unlink_wow_character(uuid),
+  public.set_main_wow_character(uuid), public.set_profile_picture(text), public.set_blizzard_keys(text, text),
+  public.blizzard_status() to authenticated;
 
 -- v3: the default rank is simply "Member"
 update public.roles set name = 'Member' where is_default and name = 'Member (no access)'

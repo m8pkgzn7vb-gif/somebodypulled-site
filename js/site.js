@@ -242,7 +242,9 @@ $("#applyForm").addEventListener("submit", async e => {
     if (sess && sess.user) {
       const md = sess.user.user_metadata || {};
       const name = (md.custom_claims && md.custom_claims.global_name) || md.display_name || md.nickname || md.full_name || md.name || "";
-      const av = /^https:\/\/(cdn\.discordapp\.com|static-cdn\.jtvnw\.net)\//.test(md.avatar_url || "") ? `<img class="av" src="${esc(md.avatar_url)}" alt="">` : "";
+      let pic = md.avatar_url || "";
+      try { const a = SPStore.access && await SPStore.access(); if (a) pic = a.picture_url || pic; } catch (e) {}
+      const av = /^https:\/\/(cdn\.discordapp\.com|static-cdn\.jtvnw\.net|lh3\.googleusercontent\.com|[a-z0-9.-]+\.worldofwarcraft\.com|[a-z0-9.-]+\.blizzard\.com)\//.test(pic) ? `<img class="av" src="${esc(pic)}" alt="">` : "";
       $("#memberBtn").innerHTML = `${av}My Account`; $("#memberBtn").title = name ? "Signed in as " + name : "Signed in";
       $("#footerLogin").textContent = name ? "My Account (" + name + ")" : "My Account";
     }

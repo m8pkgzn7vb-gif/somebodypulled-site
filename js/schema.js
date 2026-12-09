@@ -137,6 +137,9 @@
       twitchLogin: false,
       googleLogin: false,
       appleLogin: false,
+      wowRegion: "us",
+      wowGuild: "Somebody Pulled",
+      wowRequireGuild: true,
       signupNote: "Officers & admins: an email account (with a password) is required for officer ranks.",
     },
   };

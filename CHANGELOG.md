@@ -10,6 +10,7 @@ needs to be re-run in Supabase.
 
 | Time | Area | Change | Commit |
 | --- | --- | --- | --- |
+| 10:40 PM | Members | WoW Forever characters: members link characters by first name and surname under My Account; level, race, class, guild, ruleset, item level and portrait come from Blizzard's WoW Forever API (looked up by the database, refreshed daily or on demand). Only characters in the guild can be linked (switchable in Settings), and each character belongs to one account. Members can set a main character and use its portrait as their site picture; main characters show on the Accounts page. Super Admin adds the Blizzard API keys in Settings. **Database re-run needed** (done). | — |
 | 10:05 PM | Login | Faster re-login: Discord skips its Authorize screen for members who already approved the site; the login page remembers how this browser last signed in (fills in the username or email and marks the "Last used" button, never the password); "Forget this computer" clears it. Added a Site Rules page and Privacy/Rules links on the login box; privacy page explains the Supabase sign-in address. No database re-run needed. | — |
 | 9:27 PM | Docs | Added this changelog; added CLAUDE.md with the build and changelog rules | — |
 | 9:18 PM | Security | Merged PR #1 with follow-ups: Google and Apple sign-ups obey the switches, IP hashes use a server-only secret, one username is capped at 30 wrong tries an hour across all IPs. **Database re-run done.** | a5040c5 |
