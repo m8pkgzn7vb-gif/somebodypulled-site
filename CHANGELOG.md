@@ -6,6 +6,12 @@ Every change to [somebodypulled.gg](https://somebodypulled.gg), newest first. Ti
 today's section: time · area · what changed · commit. Database changes also say whether `supabase/schema.sql`
 needs to be re-run in Supabase.
 
+## 2026-12-09
+
+| Time | Area | Change | Commit |
+| --- | --- | --- | --- |
+| 12:27 AM | Raids | Live raid map works inside dungeons and raids: WoW Forever logs map 0 there, which the Raid Logger was throwing away. Positions inside an instance now go on a map keyed by the instance (e.g. Blackrock Spire = 900229), and the live map names it after the zone. Found with a real LBRS log. No database re-run needed. | — |
+
 ## 2026-12-08
 
 | Time | Area | Change | Commit |

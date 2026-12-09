@@ -38,12 +38,16 @@
     for (let k = start + 6; k <= start + 18 && k + 3 < f.length; k++) {
       if (isDec(f[k]) && isDec(f[k + 1]) && isInt(f[k + 2]) && /^-?\d+(\.\d+)?$/.test(f[k + 3]) && Math.abs(+f[k + 3]) <= 7) {
         const m = +f[k + 2];
-        if (m <= 0 || m > 100000) continue;
+        if (m < 0 || m > 100000) continue;
+        if (m === 0 && +f[k] === 0 && +f[k + 1] === 0) return null;   // "no position" (0.00, 0.00, map 0)
         return { guid: f[start], hp: +f[start + 2], maxhp: +f[start + 3], x: +f[k], y: +f[k + 1], m };
       }
     }
     return null;
   }
+
+  /* map IDs for instances, which have no uiMapID in the log: 900000 + instance ID */
+  const INSTANCE_BASE = 900000;
 
   function newState() {
     return {
@@ -54,6 +58,7 @@
       loot: [],                // queued for sending
       me: null,                // the logging player's name (from the "mine" flag)
       zone: null,
+      zoneId: 0,               // instance ID from ZONE_CHANGE (dungeons and raids log map 0)
       check: { lines: 0, positioned: 0, maps: {}, encounters: 0, deaths: 0, combatant: 0, lootLines: 0, lootWithId: 0, version: null, advanced: null },
     };
   }
@@ -73,7 +78,7 @@
     const f = splitCSV(raw.slice(sp + 2).trim());
     const ev = f[0]; st.check.lines++;
     if (ev === "COMBAT_LOG_VERSION") { st.check.version = f[1]; st.check.advanced = f[3] === "1"; return; }
-    if (ev === "ZONE_CHANGE") { st.zone = f[2] || st.zone; return; }
+    if (ev === "ZONE_CHANGE") { st.zone = f[2] || st.zone; st.zoneId = +f[1] || 0; return; }
     if (ev === "ENCOUNTER_START") {
       st.encounter = { id: +f[1], name: f[2] }; st.creatures.clear(); st.check.encounters++;
       st.events.push({ t: "encounter_start", id: +f[1], name: f[2] });
@@ -102,6 +107,10 @@
     }
     const adv = findAdvanced(f, 9 + prefixLen(ev));
     if (!adv) return;
+    if (adv.m === 0) {                                      // inside a dungeon or raid: WoW Forever logs map 0
+      if (!st.zoneId) return;
+      adv.m = INSTANCE_BASE + st.zoneId;                    // e.g. Blackrock Spire (229) -> 900229
+    }
     st.check.positioned++; st.check.maps[adv.m] = (st.check.maps[adv.m] || 0) + 1;
     const g = adv.guid;
     const name = g === srcG ? srcN : g === dstG ? dstN : null;
@@ -156,6 +165,6 @@
     };
   }
 
-  const api = { newState, combatLine, chatLine, drain, report, splitCSV, findAdvanced, SPEC_CLASS };
+  const api = { INSTANCE_BASE, newState, combatLine, chatLine, drain, report, splitCSV, findAdvanced, SPEC_CLASS };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.SPRaidParse = api;
 })(typeof window !== "undefined" ? window : globalThis);

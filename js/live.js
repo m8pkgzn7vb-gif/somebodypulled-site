@@ -64,7 +64,7 @@
       for (let v = Math.ceil(view.x0 / step) * step; v <= view.x0 + sp; v += step) { const X = (v - view.x0) * sc; g += `<line x1="${X}" y1="0" x2="${X}" y2="1000"/>`; }
       for (let v = Math.ceil(view.y0 / step) * step; v <= view.y0 + sp; v += step) { const Y = (v - view.y0) * sc; g += `<line x1="0" y1="${Y}" x2="1000" y2="${Y}"/>`; }
       bg = `<g class="grid">${g}</g><text class="scale" x="16" y="984">grid: ${step} yards · north is up</text>`;
-      $("#mapNote").textContent = m ? `Map ${m} · no background yet` : "";
+      $("#mapNote").textContent = m ? (m >= 900000 ? `${(session && session.zone) || "Instance " + (m - 900000)} · no background yet` : `Map ${m} · no background yet`) : "";
     }
     const sorted = list.sort((a, b) => (a.kind === "boss") - (b.kind === "boss"));
     const r = cal ? Math.max(W, H) / 110 : 9;
