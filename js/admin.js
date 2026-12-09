@@ -76,9 +76,11 @@ function setAuthMode(m) {
 $$(".auth-links a").forEach(a => a.addEventListener("click", () => setAuthMode(a.dataset.mode)));
 function showAuth(mode) { $("#appView").classList.add("hide"); $("#authView").classList.remove("hide"); setAuthMode(mode || "login"); }
 
+/* the database blocks new accounts while sign-ups are off; Supabase reports that as a generic error */
+const authErr = m => /database error saving new user/i.test(m || "") ? "Sign-ups are closed right now. Ask an officer." : m;
 async function busy(form, fn) {
   const b = form.querySelector("button[type=submit]"); b.disabled = true;
-  try { await fn(); } catch (e) { msg($("#authMsg"), "err", e.message || String(e)); }
+  try { await fn(); } catch (e) { msg($("#authMsg"), "err", authErr(e.message || String(e))); }
   resetCaptcha(form); b.disabled = false;
 }
 $("#loginForm").addEventListener("submit", e => { e.preventDefault(); const f = new FormData(e.target);
@@ -349,7 +351,7 @@ async function pgRoster() {
   const normalize = () => {
     W.teams.forEach(t => {
       if (!t.id) t.id = "t" + Math.random().toString(36).slice(2, 7);
-      t.size = +t.size || 10;
+      t.size = Math.min(Math.max(Math.floor(+t.size) || 10, 1), 40);
       t.slots = Array.from({ length: t.size }, (_, i) => (t.slots || [])[i] || null);
       const ids = new Set(W.members.map(m => m.id)); t.slots = t.slots.map(id => (id && ids.has(id) ? id : null));
     });
@@ -872,6 +874,9 @@ async function pgMe() {
   if (sess === "offline" || (!sess && !navigator.onLine)) offline();
   else if (sess) await enter().catch(e => { if (isNetErr(e)) return offline(); showAuth(); msg($("#authMsg"), "err", e.message); });
   else showAuth(location.hash === "#signup" ? "signup" : "login");
+  /* a failed Discord/Twitch sign-in comes back with ?error_description=… or #error_description=… */
+  const oauthErr = new URLSearchParams(location.search).get("error_description") || new URLSearchParams(location.hash.slice(1)).get("error_description");
+  if (oauthErr && !sess) { msg($("#authMsg"), "err", authErr(oauthErr)); history.replaceState(null, "", location.pathname); }
   S.onAuth(s => { if (!s && ACC) { ACC = null; showAuth(); } });
 })();
 })();

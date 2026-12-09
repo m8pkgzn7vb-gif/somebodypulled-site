@@ -86,6 +86,7 @@ $$("#rosterTabs button").forEach(b => b.addEventListener("click", () => {
 function rankOrder() { const o = {}; C.roster.guildRanks.forEach((r, i) => (o[r.name] = i)); return o; }
 function renderRoster() {
   const R = C.roster, byId = Object.fromEntries(R.members.map(m => [m.id, m]));
+  R.teams.forEach(t => (t.size = Math.min(Math.max(Math.floor(+t.size) || 0, 0), 40)));  // bad saved sizes must not break the page
   if (!rTeam || !R.teams.find(t => t.id === rTeam)) rTeam = (R.teams[0] || {}).id;
   /* raid teams */
   const filled = t => (t.slots || []).filter(id => id && byId[id]).length;
