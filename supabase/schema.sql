@@ -65,9 +65,9 @@ create table if not exists public.private_settings (
 do $seed$ begin
   if not exists (select 1 from public.roles) then
   insert into public.roles (name, rank, permissions, is_super, is_default) values
-    ('Super Admin', 100, array['content.general','content.welcome','content.raids','content.join','content.about','content.accomplishments','stream.manage','applications.view','users.manage','roles.manage','settings.manage'], true, false),
-    ('Officer', 50, array['content.general','content.welcome','content.raids','content.join','content.about','content.accomplishments','stream.manage','applications.view'], false, false),
-    ('Raid Leader', 40, array['content.raids','content.accomplishments','applications.view'], false, false),
+    ('Super Admin', 100, array['content.general','content.welcome','content.raids','content.join','content.about','content.accomplishments','content.roster','stream.manage','applications.view','users.manage','roles.manage','settings.manage'], true, false),
+    ('Officer', 50, array['content.general','content.welcome','content.raids','content.join','content.about','content.accomplishments','content.roster','stream.manage','applications.view'], false, false),
+    ('Raid Leader', 40, array['content.raids','content.accomplishments','content.roster','applications.view'], false, false),
     ('Recruiter', 30, array['content.join','applications.view'], false, false),
     ('Member (no access)', 10, '{}', false, true);
   end if;
@@ -108,7 +108,7 @@ language sql stable security definer set search_path = public as $$
     'id', pr.id, 'email', pr.email, 'display_name', pr.display_name, 'active', pr.active,
     'role', r.name, 'role_id', r.id, 'is_super', coalesce(r.is_super,false),
     'permissions', case when r.is_super then
-        array['content.general','content.welcome','content.raids','content.join','content.about','content.accomplishments','stream.manage','applications.view','users.manage','roles.manage','settings.manage']
+        array['content.general','content.welcome','content.raids','content.join','content.about','content.accomplishments','content.roster','stream.manage','applications.view','users.manage','roles.manage','settings.manage']
       else coalesce(r.permissions,'{}') end)
   from profiles pr left join roles r on r.id = pr.role_id
   where pr.id = auth.uid();
@@ -304,6 +304,10 @@ drop policy if exists private_all on public.private_settings;
 create policy private_all on public.private_settings for all to authenticated
   using (has_perm('settings.manage') and (key <> 'super_admin_email' or is_super()))
   with check (has_perm('settings.manage') and (key <> 'super_admin_email' or is_super()));
+
+-- v2: roster permission for existing databases
+update public.roles set permissions = array_append(permissions, 'content.roster')
+  where name in ('Officer','Raid Leader') and not ('content.roster' = any(permissions));
 
 grant execute on function public.has_perm(text), public.is_super(), public.my_access() to authenticated;
 

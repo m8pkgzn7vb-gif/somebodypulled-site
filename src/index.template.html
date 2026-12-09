@@ -21,6 +21,7 @@
       <button role="tab" data-tab="join">How to Join</button>
       <button role="tab" data-tab="about">Who We Are</button>
       <button role="tab" data-tab="accomplishments">Our Accomplishments</button>
+      <button role="tab" data-tab="roster">Roster</button>
     </nav>
     <div class="tools">
       <a class="btn primary discord-btn" id="discordBtn" href="#" target="_blank" rel="noopener">Join Discord</a>
@@ -36,8 +37,7 @@
     {{CREST}}
     <p class="tagline" data-t="general.tagline"></p>
     <div class="chips">
-      <span class="chip"><b>◆</b> <span data-t="general.faction"></span></span>
-      <span class="chip" data-t="general.realm"></span>
+      <span class="chip"><b>◆</b> <span data-t="general.realm"></span></span>
       <span class="chip" data-t="general.focus"></span>
     </div>
     <div id="countdownWrap">
@@ -125,7 +125,7 @@
     <div class="card"><div class="kicker">What We Value</div><ul class="rules" id="values"></ul></div>
   </div>
   <div class="section-head"><h2 class="gold-text" style="font-size:28px" data-t="about.officersHeading"></h2></div>
-  <div class="grid g3" id="roster"></div>
+  <div class="grid g3" id="officers"></div>
   <div class="card" style="margin-top:18px;text-align:center">
     <div class="kicker">Community</div><h3>Watch Us Pull Live</h3>
     <p data-t="about.communityText"></p>
@@ -138,6 +138,14 @@
   <div class="section-head"><h2 class="gold-text" data-t="accomplishments.heading"></h2><p data-t="accomplishments.subtitle"></p>{{DIVIDER}}</div>
   <div class="filters" id="filters"></div>
   <div class="timeline" id="timeline"></div>
+</section>
+<!-- ============ ROSTER ============ -->
+<section class="panel" id="roster" role="tabpanel">
+  <div class="section-head"><h2 class="gold-text" data-t="roster.heading"></h2><p data-t="roster.subtitle"></p>{{DIVIDER}}</div>
+  <div class="subtabs" id="rosterTabs"><button data-v="raid" class="on">Raid Teams</button><button data-v="guild">Guild Roster</button></div>
+  <div id="rosterRaid"></div>
+  <div id="rosterGuild" hidden></div>
+  <p class="roster-foot"><a href="admin.html#/roster">Officers: manage the roster →</a></p>
 </section>
 </main>
 
@@ -210,7 +218,7 @@ function render() {
   $("#applyForm").hidden = !C.join.formOpen; $("#formClosed").hidden = !!C.join.formOpen;
 
   $("#values").innerHTML = C.about.values.map(v => `<li>${esc(v.text)}</li>`).join("");
-  $("#roster").innerHTML = C.about.officers.map(o => `
+  $("#officers").innerHTML = C.about.officers.map(o => `
     <div class="card member"><div class="avatar">${esc((o.name || "?").replace(/[\[\]]/g, "").charAt(0) || "?")}</div>
     <h3>${esc(o.name)}</h3><div class="role">${esc(o.role)}</div><p class="muted">${esc(o.cls)}</p></div>`).join("");
 
@@ -227,7 +235,57 @@ function render() {
   }));
 
   renderStream();
+  renderRoster();
   tick();
+}
+
+/* ---------- roster ---------- */
+let rView = "raid", rTeam = null, rClass = "All", rSearch = "";
+$$("#rosterTabs button").forEach(b => b.addEventListener("click", () => {
+  rView = b.dataset.v; $$("#rosterTabs button").forEach(x => x.classList.toggle("on", x === b));
+  $("#rosterRaid").hidden = rView !== "raid"; $("#rosterGuild").hidden = rView !== "guild";
+}));
+function rankOrder() { const o = {}; C.roster.guildRanks.forEach((r, i) => (o[r.name] = i)); return o; }
+function renderRoster() {
+  const R = C.roster, byId = Object.fromEntries(R.members.map(m => [m.id, m]));
+  if (!rTeam || !R.teams.find(t => t.id === rTeam)) rTeam = (R.teams[0] || {}).id;
+  /* raid teams */
+  const filled = t => (t.slots || []).filter(id => id && byId[id]).length;
+  const team = R.teams.find(t => t.id === rTeam);
+  let html = `<div class="team-pick">${R.teams.map(t => `<button data-t="${esc(t.id)}" class="${t.id === rTeam ? "on" : ""}">${esc(t.name)}<small>${filled(t)}/${t.size}</small></button>`).join("")}</div>`;
+  if (team) {
+    const ids = Array.from({ length: team.size }, (_, i) => (team.slots || [])[i] || null);
+    const mem = ids.map(id => (id && byId[id]) || null);
+    const rc = r => mem.filter(m => m && m.role === r).length;
+    html += `<div class="card"><div class="team-head"><div><div class="kicker">${team.size}-player roster</div><h3 class="gold-text">${esc(team.name)}</h3>
+      ${team.note ? `<p class="muted" style="margin:4px 0 0">${esc(team.note)}</p>` : ""}</div>
+      <div class="role-counts">${SP.ROLES.map(r => `<span title="${r}">${SP.roleIcon(r, 16)} ${rc(r)}</span>`).join("")}<span>${filled(team)}/${team.size}</span></div></div>
+      <div class="groups">${Array.from({ length: Math.ceil(team.size / 5) }, (_, g) => `<div class="rgrp"><div class="rgrp-h">Group ${g + 1}</div>${
+        mem.slice(g * 5, g * 5 + 5).map(m => m ? `<div class="slot" style="--cc:${SP.classColor(m.cls)}">${SP.emblem(m.cls, 22)}<span class="nm">${esc(m.name)}</span>${SP.roleIcon(m.role, 15)}</div>`
+          : `<div class="slot empty">Open spot</div>`).join("")}</div>`).join("")}</div></div>`;
+  }
+  $("#rosterRaid").innerHTML = html;
+  $$("#rosterRaid .team-pick button").forEach(b => b.addEventListener("click", () => { rTeam = b.dataset.t; renderRoster(); }));
+  /* guild roster */
+  const ro = rankOrder();
+  const counts = SP.CLASSES.map(c => [c, R.members.filter(m => m.cls === c).length]).filter(x => x[1]);
+  const list = R.members.filter(m => (rClass === "All" || m.cls === rClass) && (!rSearch || (m.name || "").toLowerCase().includes(rSearch)))
+    .sort((a, b) => ((ro[a.rank] ?? 99) - (ro[b.rank] ?? 99)) || (a.name || "").localeCompare(b.name || ""));
+  $("#rosterGuild").innerHTML = R.members.length ? `<div class="card">
+    <div class="kicker">${R.members.length} members</div>
+    <div class="comp">${counts.map(([c, n]) => `<span title="${c}: ${n}" style="width:${n / R.members.length * 100}%;background:${SP.classColor(c)}"></span>`).join("")}</div>
+    <div class="legend" style="margin-bottom:14px">${counts.map(([c, n]) => `<span>${SP.emblem(c, 18)}<b style="color:${SP.classColor(c)}">${n}</b> ${c}</span>`).join("")}</div>
+    <div class="roster-tools"><div class="class-filter"><button class="all ${rClass === "All" ? "on" : ""}" data-c="All">All</button>
+      ${SP.CLASSES.map(c => `<button data-c="${c}" class="${rClass === c ? "on" : ""}" title="${c}">${SP.emblem(c, 28)}</button>`).join("")}</div>
+      <input type="search" id="rSearch" placeholder="Search members…" value="${esc(rSearch)}"></div>
+    <table class="groster"><thead><tr><th>Member</th><th>Rank</th><th class="hide-sm">Class</th><th>Role</th><th class="hide-sm">Level</th><th class="hide-sm">Note</th></tr></thead><tbody>
+    ${list.map(m => `<tr><td><span class="mname" style="color:${SP.classColor(m.cls)}">${SP.emblem(m.cls, 24)}${esc(m.name)}</span></td>
+      <td class="rankcell">${esc(m.rank)}</td><td class="hide-sm" style="color:${SP.classColor(m.cls)}">${esc(m.cls)}</td>
+      <td>${SP.roleIcon(m.role, 16)} ${esc(m.role || "")}</td><td class="hide-sm">${esc(m.level || "")}</td><td class="hide-sm muted">${esc(m.note || "")}</td></tr>`).join("")
+      || `<tr><td colspan="6" class="empty-note">No members match.</td></tr>`}</tbody></table></div>`
+    : `<p class="empty-note">The guild roster is being put together — check back soon.</p>`;
+  $$("#rosterGuild .class-filter button").forEach(b => b.addEventListener("click", () => { rClass = b.dataset.c; renderRoster(); }));
+  const si = $("#rSearch"); si && si.addEventListener("input", e => { rSearch = e.target.value.toLowerCase(); const pos = e.target.selectionStart; renderRoster(); const n = $("#rSearch"); n.focus(); n.setSelectionRange(pos, pos); });
 }
 function fmtTime(t) { if (!t) return ""; const [h, m] = t.split(":").map(Number); return `${(h % 12) || 12}:${String(m || 0).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; }
 function animateBars() { $$(".bar-fill").forEach(b => { b.style.width = "0"; requestAnimationFrame(() => requestAnimationFrame(() => (b.style.width = b.dataset.w + "%"))); }); }

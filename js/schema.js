@@ -18,7 +18,7 @@
     general: {
       guildName: "Somebody Pulled",
       faction: "Horde",
-      realm: "Realm: [Server Name]",
+      realm: "Ruleset: PvP · Horde",
       focus: "Raiding · Dungeons · Community",
       tagline: "A Horde guild on WoW Forever — we pull first and ask questions later.",
       discordUrl: "",
@@ -117,6 +117,20 @@
       youtubeUrl: "",
       extraDomains: "somebodypulled.gg, www.somebodypulled.gg",
     },
+    roster: {
+      heading: "Roster",
+      subtitle: "Who's who in the guild — and who's in which raid",
+      guildRanks: [{ name: "Guild Master" }, { name: "Officer" }, { name: "Raider" }, { name: "Member" }, { name: "Initiate" }, { name: "Alt" }],
+      members: [],
+      teams: [
+        { id: "t1", name: "Team 1", size: 10, note: "", slots: [] },
+        { id: "t2", name: "Team 2", size: 10, note: "", slots: [] },
+        { id: "t3", name: "Team 3", size: 10, note: "", slots: [] },
+        { id: "t4", name: "Team 4", size: 10, note: "", slots: [] },
+        { id: "r20", name: "20-Man Roster", size: 20, note: "", slots: [] },
+        { id: "r40", name: "40-Man Roster", size: 40, note: "", slots: [] },
+      ],
+    },
     auth: {
       allowSignup: true,
       discordLogin: false,
@@ -132,7 +146,7 @@
     { id: "general", label: "General", perm: "content.general", icon: "◆",
       help: "Guild name, header chips, tagline and the Discord invite used across the site.",
       fields: [
-        T("guildName", "Guild name"), T("faction", "Faction chip"), T("realm", "Realm chip"),
+        T("guildName", "Guild name"), T("faction", "Faction (used in the footer)"), T("realm", "Ruleset chip", { placeholder: "Ruleset: PvP · Horde" }),
         T("focus", "Focus chip"), TA("tagline", "Tagline under the crest"),
         T("discordUrl", "Discord invite link", { type: "url", placeholder: "https://discord.gg/…" }),
         T("footerNote", "Footer note"),
@@ -202,6 +216,7 @@
     { id: "content.join", group: "Edit website", label: "How to Join & recruitment" },
     { id: "content.about", group: "Edit website", label: "Who We Are & officer cards" },
     { id: "content.accomplishments", group: "Edit website", label: "Accomplishments timeline" },
+    { id: "content.roster", group: "Edit website", label: "Guild roster & raid teams" },
     { id: "stream.manage", group: "Stream", label: "Twitch stream settings" },
     { id: "applications.view", group: "Applications", label: "View & manage applications" },
     { id: "users.manage", group: "Administration", label: "Manage accounts (assign ranks, disable)" },
@@ -215,7 +230,7 @@
     { name: "Officer", rank: 50, is_super: false, is_default: false,
       permissions: CONTENT_PERMS.concat(["stream.manage", "applications.view"]) },
     { name: "Raid Leader", rank: 40, is_super: false, is_default: false,
-      permissions: ["content.raids", "content.accomplishments", "applications.view"] },
+      permissions: ["content.raids", "content.accomplishments", "content.roster", "applications.view"] },
     { name: "Recruiter", rank: 30, is_super: false, is_default: false,
       permissions: ["content.join", "applications.view"] },
     { name: "Member (no access)", rank: 10, is_super: false, is_default: true, permissions: [] },
@@ -253,5 +268,36 @@
     return m ? m[1] : "";
   }
 
-  g.SP = { DAYS, CLASSES, DEFAULTS, SECTIONS, PERMS, DEFAULT_ROLES, permForKey, merge, parseTwitchChannel, parseVideoId };
+  /* ---------- classes: WoW class colors + original emblem glyphs ---------- */
+  const CLASS_INFO = {
+    Warrior: { color: "#C69B6D", icon: '<path d="M5 5l10 10M19 5L9 15M13.5 17.5l4-4M10.5 17.5l-4-4M16 16l3.5 3.5M8 16l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' },
+    Paladin: { color: "#F48CBA", icon: '<rect x="5" y="3.5" width="14" height="6" rx="1.2" fill="currentColor"/><path d="M12 9.5V21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>' },
+    Hunter:  { color: "#AAD372", icon: '<path d="M7 3c9 4 9 14 0 18M7 3v18" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 12H20M17 9l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>' },
+    Rogue:   { color: "#FFF468", icon: '<path d="M12 2l2.4 11H9.6z" fill="currentColor"/><path d="M7 13.5h10M12 13.5v5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="20.3" r="1.6" fill="currentColor"/>' },
+    Priest:  { color: "#FFFFFF", icon: '<circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' },
+    Shaman:  { color: "#0070DD", icon: '<path d="M13.5 2L5 13.2h6L9 22l10-12.6h-6.2z" fill="currentColor"/>' },
+    Mage:    { color: "#3FC7EB", icon: '<path d="M12 2l2 8 8 2-8 2-2 8-2-8-8-2 8-2z" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="#120403"/>' },
+    Warlock: { color: "#8788EE", icon: '<path d="M5 3.5c.3 4.2 1.9 6 4.4 6.3M19 3.5c-.3 4.2-1.9 6-4.4 6.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M6.5 14a5.5 5.5 0 0 1 11 0v2.6h-2.2V20H8.7v-3.4H6.5z" fill="currentColor"/><circle cx="10" cy="14.2" r="1.3" fill="#120403"/><circle cx="14" cy="14.2" r="1.3" fill="#120403"/>' },
+    Druid:   { color: "#FF7C0A", icon: '<ellipse cx="12" cy="15.5" rx="4.4" ry="3.8" fill="currentColor"/><circle cx="6.6" cy="10" r="2" fill="currentColor"/><circle cx="10.2" cy="6.6" r="2" fill="currentColor"/><circle cx="13.8" cy="6.6" r="2" fill="currentColor"/><circle cx="17.4" cy="10" r="2" fill="currentColor"/>' },
+  };
+  const ROLE_INFO = {
+    Tank:   { color: "#8fb3d9", icon: '<path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z" fill="currentColor"/>' },
+    Healer: { color: "#9fe08f", icon: '<path d="M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z" fill="currentColor"/>' },
+    DPS:    { color: "#f08a7a", icon: '<path d="M20 4L9.5 14.5M6.5 11.5l6 6M7.5 16.5L4 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>' },
+  };
+  const ROLES = Object.keys(ROLE_INFO);
+  function emblem(cls, size) {
+    const c = CLASS_INFO[cls];
+    const s = size || 22;
+    if (!c) return `<svg class="emb" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#2a120d" stroke="#6e4115"/><text x="12" y="16" text-anchor="middle" font-size="11" fill="#b39a7c">?</text></svg>`;
+    return `<svg class="emb" width="${s}" height="${s}" viewBox="0 0 24 24" aria-label="${cls}" role="img" style="color:${c.color}"><circle cx="12" cy="12" r="11.5" fill="#140504" stroke="${c.color}" stroke-opacity=".7"/><g transform="translate(3.6 3.6) scale(.7)">${c.icon}</g></svg>`;
+  }
+  function roleIcon(role, size) {
+    const r = ROLE_INFO[role]; if (!r) return "";
+    const s = size || 16;
+    return `<svg class="role-ic" width="${s}" height="${s}" viewBox="0 0 24 24" aria-label="${role}" role="img" style="color:${r.color}">${r.icon}</svg>`;
+  }
+  const classColor = cls => (CLASS_INFO[cls] || { color: "#b39a7c" }).color;
+
+  g.SP = { DAYS, CLASSES, CLASS_INFO, ROLE_INFO, ROLES, emblem, roleIcon, classColor, DEFAULTS, SECTIONS, PERMS, DEFAULT_ROLES, permForKey, merge, parseTwitchChannel, parseVideoId };
 })(window);

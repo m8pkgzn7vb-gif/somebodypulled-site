@@ -165,6 +165,7 @@ async function enter() {
 function navItems() {
   const items = [{ id: "dashboard", label: "Dashboard", icon: "⌂", grp: null }];
   SP.SECTIONS.forEach(s => can(s.perm) && items.push({ id: "edit-" + s.id, label: s.label, icon: s.icon, grp: "Edit Website" }));
+  if (can("content.roster")) items.push({ id: "roster", label: "Roster & Raid Teams", icon: "⚑", grp: "Edit Website" });
   if (can("stream.manage")) items.push({ id: "stream", label: "Twitch Stream", icon: "▶", grp: "Edit Website" });
   if (can("applications.view")) items.push({ id: "applications", label: "Applications", icon: "✉", grp: "Guild" });
   if (can("users.manage")) items.push({ id: "accounts", label: "Accounts", icon: "☻", grp: "Administration" });
@@ -211,7 +212,7 @@ function go(r, force) {
   $("#pageTitle").textContent = it ? it.label : "";
   $("#page").innerHTML = `<p class="muted">Loading…</p>`;
   window.scrollTo(0, 0);
-  const pages = { dashboard: pgDashboard, stream: pgStream, applications: pgApps, accounts: pgAccounts, ranks: pgRanks, settings: pgSettings, me: pgMe };
+  const pages = { dashboard: pgDashboard, roster: pgRoster, stream: pgStream, applications: pgApps, accounts: pgAccounts, ranks: pgRanks, settings: pgSettings, me: pgMe };
   (r.startsWith("edit-") ? () => pgSection(r.slice(5)) : pages[r])().catch(e => {
     $("#page").innerHTML = `<div class="msg err">${esc(e.message || e)}</div>`;
   });
@@ -289,7 +290,7 @@ async function pgDashboard() {
   newApps = apps.filter(a => a.status === "new").length; buildNav();
   const perms = ACC.is_super ? ["Everything (Super Admin)"] : (ACC.permissions || []).map(p => (SP.PERMS.find(x => x.id === p) || { label: p }).label);
   const quick = navItems().filter(i => i.id !== "dashboard" && i.id !== "me");
-  const secLabel = k => (SP.SECTIONS.find(s => s.id === k) || { label: k === "stream" ? "Twitch Stream" : k === "auth" ? "Sign-in settings" : k }).label;
+  const secLabel = k => (SP.SECTIONS.find(s => s.id === k) || { label: { stream: "Twitch Stream", auth: "Sign-in settings", roster: "Roster & Raid Teams" }[k] || k }).label;
   $("#page").innerHTML = `
     <div class="stat-grid">
       <div class="stat"><div class="l">Signed in as</div><div class="n" style="font-size:20px">${esc(ACC.display_name || ACC.email)}</div><span class="rank-pill ${ACC.is_super ? "super" : ""}">${esc(ACC.role || "No rank")}</span></div>
@@ -323,6 +324,217 @@ async function pgSection(id) {
   };
   $("#save2").addEventListener("click", saveHandler);
   $("#restoreDefaults").addEventListener("click", () => { W = clone(SP.DEFAULTS[id]); form._render(); setDirty(true); toast("Defaults loaded — press Save to apply"); });
+}
+
+async function pgRoster() {
+  await freshContent();
+  W = clone(C.roster);
+  const uid = () => "m" + Math.random().toString(36).slice(2, 9);
+  const normalize = () => {
+    W.teams.forEach(t => {
+      if (!t.id) t.id = "t" + Math.random().toString(36).slice(2, 7);
+      t.size = +t.size || 10;
+      t.slots = Array.from({ length: t.size }, (_, i) => (t.slots || [])[i] || null);
+      const ids = new Set(W.members.map(m => m.id)); t.slots = t.slots.map(id => (id && ids.has(id) ? id : null));
+    });
+  };
+  normalize();
+  let view = "builder", teamId = (W.teams[0] || {}).id, selected = null, inspect = null;
+  let fCls = "All", fRole = "All", fQ = "", hint = "";
+  const page = $("#page");
+  const byId = id => W.members.find(m => m.id === id);
+  const team = () => W.teams.find(t => t.id === teamId) || W.teams[0];
+  const rankNames = () => W.guildRanks.map(r => r.name).filter(Boolean);
+  const changed = () => { setDirty(true); draw(); };
+  const opt = (list, cur) => list.map(v => `<option ${v === cur ? "selected" : ""}>${esc(v)}</option>`).join("");
+  function place(id, idx) {
+    const t = team(), j = t.slots.indexOf(id);
+    if (j === idx) return;
+    if (j >= 0) t.slots[j] = t.slots[idx];
+    t.slots[idx] = id; changed();
+  }
+  function removeMember(id) {
+    W.members = W.members.filter(m => m.id !== id);
+    W.teams.forEach(t => (t.slots = t.slots.map(s => (s === id ? null : s))));
+    if (inspect === id) inspect = null; if (selected === id) selected = null; changed();
+  }
+
+  function draw() {
+    const y = window.scrollY;
+    page.innerHTML = `<div class="tabs-mini">
+      <button data-view="builder" class="${view === "builder" ? "on" : ""}">Raid Builder</button>
+      <button data-view="members" class="${view === "members" ? "on" : ""}">Guild Members (${W.members.length})</button>
+      <button data-view="setup" class="${view === "setup" ? "on" : ""}">Guild Ranks & Teams</button></div>
+      <div id="rview"></div>
+      <div class="savebar"><button class="btn primary" id="save2">Save changes</button></div>`;
+    $$(".tabs-mini button", page).forEach(b => b.addEventListener("click", () => { view = b.dataset.view; draw(); }));
+    $("#save2").addEventListener("click", saveHandler);
+    ({ builder: drawBuilder, members: drawMembers, setup: drawSetup })[view]();
+    window.scrollTo(0, y);
+  }
+
+  /* ---------------- raid builder ---------------- */
+  function drawBuilder() {
+    const t = team(); const inTeam = new Set(t.slots.filter(Boolean));
+    const pool = W.members.filter(m => (fCls === "All" || m.cls === fCls) && (fRole === "All" || m.role === fRole) && (!fQ || m.name.toLowerCase().includes(fQ)))
+      .sort((a, b) => (inTeam.has(a.id) - inTeam.has(b.id)) || a.name.localeCompare(b.name));
+    const mem = t.slots.map(byId);
+    const rc = r => mem.filter(m => m && m.role === r).length;
+    const insp = inspect && byId(inspect);
+    $("#rview").innerHTML = `<div class="rb">
+      <div class="panelbox rb-pool">
+        <div style="display:flex;justify-content:space-between;align-items:center"><span class="lbl">Members</span><button class="btn sm" id="newMem">+ New</button></div>
+        <input class="inp" id="poolQ" placeholder="Search…" value="${esc(fQ)}" style="margin-top:8px">
+        <div class="rb-filters"><button class="txt ${fCls === "All" ? "on" : ""}" data-fc="All">All</button>${SP.CLASSES.map(c => `<button data-fc="${c}" class="${fCls === c ? "on" : ""}" title="${c}">${SP.emblem(c, 24)}</button>`).join("")}</div>
+        <div class="rb-filters"><button class="txt ${fRole === "All" ? "on" : ""}" data-fr="All">Any role</button>${SP.ROLES.map(r => `<button class="txt ${fRole === r ? "on" : ""}" data-fr="${r}">${SP.roleIcon(r, 11)} ${r}</button>`).join("")}</div>
+        <div class="pool-list" id="pool">${pool.map(m => `<div class="chip-m ${selected === m.id ? "sel" : ""} ${inTeam.has(m.id) ? "in" : ""}" draggable="true" data-mid="${esc(m.id)}" style="--cc:${SP.classColor(m.cls)}">
+          ${SP.emblem(m.cls, 20)}<span class="nm">${esc(m.name)}</span>${SP.roleIcon(m.role, 13)}${inTeam.has(m.id) ? '<span class="tag">IN</span>' : ""}</div>`).join("") || `<p class="empty-note" style="font-size:15px">No members yet — add some with + New or in Guild Members.</p>`}</div>
+      </div>
+      <div>
+        <div class="team-row">${W.teams.map(x => `<button data-team="${esc(x.id)}" class="${x.id === t.id ? "on" : ""}">${esc(x.name)}<small>${x.slots.filter(Boolean).length}/${x.size}</small></button>`).join("")}</div>
+        <div class="panelbox">
+          <div class="fgrid"><label class="field w2"><span>Team name</span><input class="inp" id="tName" value="${esc(t.name)}"></label>
+            <label class="field w3"><span>Note (shown on the site)</span><input class="inp" id="tNote" value="${esc(t.note || "")}" placeholder="e.g. Tuesday 7:30 PM"></label>
+            <div class="field w1"><span>&nbsp;</span><button class="btn sm ghost" id="clearTeam">Clear team</button></div></div>
+          <div class="role-counts" style="margin-bottom:10px">${SP.ROLES.map(r => `<span>${SP.roleIcon(r, 15)} ${rc(r)} ${r}</span>`).join("")}<span>${mem.filter(Boolean).length}/${t.size} filled</span></div>
+          <div class="hint">${esc(hint || (selected ? `Placing ${byId(selected) ? byId(selected).name : ""} — click a spot (or drag).` : "Drag members into spots, drag between spots to swap, or drag back to the list to remove."))}</div>
+          <div class="groups edit">${Array.from({ length: Math.ceil(t.size / 5) }, (_, g) => `<div class="rgrp"><div class="rgrp-h">Group ${g + 1}</div>${
+            mem.slice(g * 5, g * 5 + 5).map((m, k) => { const i = g * 5 + k;
+              return m ? `<div class="slot filled ${inspect === m.id ? "inspect" : ""}" draggable="true" data-idx="${i}" data-mid="${esc(m.id)}" style="--cc:${SP.classColor(m.cls)}">${SP.emblem(m.cls, 22)}<span class="nm">${esc(m.name)}</span>${SP.roleIcon(m.role, 14)}<button class="x" data-rm="${i}" title="Remove from team">✕</button></div>`
+                : `<div class="slot empty ${selected ? "armed" : ""}" data-idx="${i}">${selected ? "Place here" : "Open spot"}</div>`; }).join("")}</div>`).join("")}</div>
+        </div>
+        ${insp ? `<div class="panelbox"><h2>Edit member</h2><p class="help">Changes apply everywhere this member appears.</p>${memberForm(insp)}</div>` : ""}
+      </div></div>`;
+    hint = "";
+    bindBuilder();
+  }
+  function memberForm(m) {
+    return `<div class="fgrid" data-edit-mid="${esc(m.id)}">
+      <label class="field w2"><span>Name</span><input class="inp" data-mf="name" maxlength="24" value="${esc(m.name)}"></label>
+      <label class="field w2"><span>Guild rank</span><select class="inp" data-mf="rank">${opt(rankNames(), m.rank)}</select></label>
+      <label class="field w1"><span>Level</span><input class="inp" data-mf="level" type="number" min="1" max="60" value="${esc(m.level || "")}"></label>
+      <label class="field w1"><span>Role</span><select class="inp" data-mf="role">${opt(SP.ROLES, m.role)}</select></label>
+      <div class="field"><span>Class — <b style="color:${SP.classColor(m.cls)}">${esc(m.cls)}</b></span><div class="class-pick">${SP.CLASSES.map(c => `<button type="button" data-pick="${c}" class="${m.cls === c ? "on" : ""}" title="${c}">${SP.emblem(c, 30)}</button>`).join("")}</div></div>
+      <label class="field w4"><span>Note</span><input class="inp" data-mf="note" maxlength="80" value="${esc(m.note || "")}"></label>
+      <div class="field w2"><span>&nbsp;</span><button class="btn sm danger" data-delmem="${esc(m.id)}">Remove from guild</button></div></div>`;
+  }
+  function bindMemberForm(root) {
+    $$("[data-edit-mid]", root).forEach(box => {
+      const m = byId(box.dataset.editMid);
+      $$("[data-mf]", box).forEach(el => el.addEventListener("change", () => {
+        m[el.dataset.mf] = el.type === "number" ? (+el.value || null) : el.value; changed(); }));
+      $$("[data-pick]", box).forEach(b => b.addEventListener("click", () => { m.cls = b.dataset.pick; changed(); }));
+      const del = $("[data-delmem]", box);
+      del.addEventListener("click", () => {
+        if (!del.dataset.armed) { del.dataset.armed = 1; del.textContent = "Click again to remove"; setTimeout(() => { delete del.dataset.armed; del.textContent = "Remove from guild"; }, 3000); return; }
+        removeMember(m.id); toast(`${m.name} removed — press Save to apply`); });
+    });
+  }
+  function bindBuilder() {
+    const r = $("#rview");
+    $("#poolQ").addEventListener("input", e => { fQ = e.target.value.toLowerCase(); const p = e.target.selectionStart; draw(); const n = $("#poolQ"); n.focus(); n.setSelectionRange(p, p); });
+    $$("[data-fc]", r).forEach(b => b.addEventListener("click", () => { fCls = b.dataset.fc; draw(); }));
+    $$("[data-fr]", r).forEach(b => b.addEventListener("click", () => { fRole = b.dataset.fr; draw(); }));
+    $$("[data-team]", r).forEach(b => b.addEventListener("click", () => { teamId = b.dataset.team; selected = null; draw(); }));
+    $("#tName").addEventListener("change", e => { team().name = e.target.value.trim() || team().name; changed(); });
+    $("#tNote").addEventListener("change", e => { team().note = e.target.value; changed(); });
+    $("#clearTeam").addEventListener("click", e => { const b = e.target;
+      if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = "Click again"; setTimeout(() => { delete b.dataset.armed; b.textContent = "Clear team"; }, 2500); return; }
+      team().slots = team().slots.map(() => null); changed(); });
+    $("#newMem").addEventListener("click", () => {
+      const m = { id: uid(), name: "New member", cls: fCls !== "All" ? fCls : "Warrior", role: fRole !== "All" ? fRole : "DPS", rank: rankNames().slice(-2)[0] || "", level: 60, note: "" };
+      W.members.push(m); inspect = m.id; selected = m.id; changed();
+      setTimeout(() => { const n = $('[data-mf="name"]'); n && (n.focus(), n.select()); }, 30); });
+    $$("#pool .chip-m").forEach(c => {
+      c.addEventListener("click", () => { selected = selected === c.dataset.mid ? null : c.dataset.mid; inspect = c.dataset.mid; draw(); });
+      c.addEventListener("dragstart", e => e.dataTransfer.setData("text/plain", JSON.stringify({ src: "pool", id: c.dataset.mid })));
+    });
+    const pl = $("#pool");
+    pl.addEventListener("dragover", e => { e.preventDefault(); pl.classList.add("over"); });
+    pl.addEventListener("dragleave", () => pl.classList.remove("over"));
+    pl.addEventListener("drop", e => { e.preventDefault(); pl.classList.remove("over");
+      const d = JSON.parse(e.dataTransfer.getData("text/plain") || "{}");
+      if (d.src === "slot") { team().slots[d.idx] = null; changed(); } });
+    $$(".groups.edit .slot", r).forEach(s => {
+      const idx = +s.dataset.idx;
+      s.addEventListener("click", e => {
+        if (e.target.closest(".x")) { team().slots[+e.target.closest(".x").dataset.rm] = null; changed(); return; }
+        if (selected) { const id = selected; selected = null; place(id, idx); return; }
+        if (s.dataset.mid) { inspect = s.dataset.mid; draw(); }
+      });
+      if (s.dataset.mid) s.addEventListener("dragstart", e => e.dataTransfer.setData("text/plain", JSON.stringify({ src: "slot", idx, id: s.dataset.mid })));
+      s.addEventListener("dragover", e => { e.preventDefault(); s.classList.add("over"); });
+      s.addEventListener("dragleave", () => s.classList.remove("over"));
+      s.addEventListener("drop", e => { e.preventDefault(); s.classList.remove("over");
+        const d = JSON.parse(e.dataTransfer.getData("text/plain") || "{}");
+        if (d.src === "pool") place(d.id, idx);
+        if (d.src === "slot" && d.idx !== idx) { const t = team(); [t.slots[d.idx], t.slots[idx]] = [t.slots[idx], t.slots[d.idx]]; changed(); }
+      });
+    });
+    bindMemberForm(r);
+  }
+
+  /* ---------------- guild members ---------------- */
+  function drawMembers() {
+    const ro = {}; rankNames().forEach((n, i) => (ro[n] = i));
+    const list = W.members.slice().sort((a, b) => ((ro[a.rank] ?? 99) - (ro[b.rank] ?? 99)) || a.name.localeCompare(b.name));
+    $("#rview").innerHTML = `
+      <div class="panelbox"><h2>Add members</h2><p class="help">One per line: <b>Name, Class, Role, Rank</b> — only the name is required. e.g. <i>Frostyfingers, Mage, DPS, Raider</i></p>
+        <label class="field"><textarea class="inp" id="bulk" rows="3" placeholder="Shieldwallsy, Warrior, Tank, Officer&#10;Holyheals, Priest, Healer"></textarea></label>
+        <div style="display:flex;justify-content:flex-end"><button class="btn" id="bulkAdd">+ Add to roster</button></div></div>
+      <div class="panelbox"><h2>Guild members (${W.members.length})</h2>
+      <table class="tbl gm-table"><thead><tr><th></th><th>Name</th><th>Class</th><th>Role</th><th>Rank</th><th>Lvl</th><th>Note</th><th></th></tr></thead><tbody>
+      ${list.map(m => `<tr data-mid="${esc(m.id)}"><td>${SP.emblem(m.cls, 24)}</td>
+        <td><input class="inp" data-mf="name" maxlength="24" value="${esc(m.name)}" style="color:${SP.classColor(m.cls)};font-family:Cinzel,serif;font-weight:700;font-size:13.5px"></td>
+        <td><select class="inp" data-mf="cls">${opt(SP.CLASSES, m.cls)}</select></td>
+        <td><select class="inp" data-mf="role">${opt(SP.ROLES, m.role)}</select></td>
+        <td><select class="inp" data-mf="rank">${opt(rankNames(), m.rank)}</select></td>
+        <td><input class="inp" data-mf="level" type="number" min="1" max="60" value="${esc(m.level || "")}" style="width:64px"></td>
+        <td><input class="inp" data-mf="note" maxlength="80" value="${esc(m.note || "")}"></td>
+        <td><button class="btn sm danger" data-del>✕</button></td></tr>`).join("") || `<tr><td colspan="8" class="empty-note">No members yet.</td></tr>`}
+      </tbody></table></div>`;
+    $$("tr[data-mid]", page).forEach(tr => {
+      const m = byId(tr.dataset.mid);
+      $$("[data-mf]", tr).forEach(el => el.addEventListener("change", () => { m[el.dataset.mf] = el.type === "number" ? (+el.value || null) : el.value; changed(); }));
+      const d = $("[data-del]", tr);
+      d.addEventListener("click", () => { if (!d.dataset.armed) { d.dataset.armed = 1; d.textContent = "Sure?"; setTimeout(() => { delete d.dataset.armed; d.textContent = "✕"; }, 2500); return; } removeMember(m.id); });
+    });
+    $("#bulkAdd").addEventListener("click", () => {
+      const lc = s => (s || "").trim().toLowerCase();
+      const findIn = (arr, v) => arr.find(x => lc(x) === lc(v));
+      let n = 0;
+      $("#bulk").value.split("\n").map(l => l.split(",").map(x => x.trim())).filter(p => p[0]).forEach(([name, cls, role, rank]) => {
+        W.members.push({ id: uid(), name: name.slice(0, 24), cls: findIn(SP.CLASSES, cls) || "Warrior", role: findIn(SP.ROLES, role) || (lc(role) === "heal" ? "Healer" : "DPS"),
+          rank: findIn(rankNames(), rank) || rankNames().slice(-2)[0] || "", level: 60, note: "" }); n++; });
+      if (!n) return toast("Type at least one name");
+      toast(`${n} member${n > 1 ? "s" : ""} added — press Save to apply`); changed();
+    });
+  }
+
+  /* ---------------- guild ranks & teams ---------------- */
+  function drawSetup() {
+    const fields = [
+      { key: "heading", label: "Tab heading", type: "text", w: 3 }, { key: "subtitle", label: "Subtitle", type: "text", w: 3 },
+      { key: "guildRanks", label: "In-game guild ranks (top = highest)", type: "list", itemLabel: "rank", fields: [{ key: "name", label: "Rank name", type: "text" }] },
+      { key: "teams", label: "Raid teams & rosters", type: "list", itemLabel: "team",
+        fields: [{ key: "name", label: "Name", type: "text", w: 2 }, { key: "size", label: "Size", type: "select", w: 1, options: [["5", "5"], ["10", "10"], ["20", "20"], ["25", "25"], ["40", "40"]] },
+                 { key: "note", label: "Note", type: "text", w: 3 }] },
+    ];
+    $("#rview").innerHTML = `<div class="panelbox"><p class="help">These guild ranks are the in-game titles shown on the roster — separate from website login ranks.</p><div class="fgrid" id="rsForm"></div></div>`;
+    const form = $("#rsForm");
+    form._render = () => { form.innerHTML = fields.map(f => fieldHTML(f, W[f.key], f.key)).join(""); };
+    form._render(); bindForm(form, fields, () => {});
+    form.addEventListener("click", e => { if (e.target.closest("button[data-act]")) normalize(); });
+    form.addEventListener("change", () => normalize());
+  }
+
+  saveHandler = async () => {
+    normalize();
+    W.teams.forEach(t => (t.size = +t.size));
+    try { await S.saveContent("roster", W); C.roster = clone(W); setDirty(false); toast("Roster saved — live on the website"); draw(); }
+    catch (e) { toast("Save failed: " + e.message, 5000); }
+  };
+  draw();
 }
 
 async function pgStream() {

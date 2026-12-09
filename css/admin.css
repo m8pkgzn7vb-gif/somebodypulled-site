@@ -144,3 +144,42 @@ body.admin main{max-width:none;padding:0}
   .tbl tr{display:block;border-bottom:1px solid var(--line);padding:8px 0}
   .tbl td{display:block;border:0;padding:4px 0}
 }
+
+/* ---------- roster builder ---------- */
+.rb{display:grid;grid-template-columns:290px 1fr;gap:16px;align-items:start}
+.rb-pool{position:sticky;top:70px;max-height:calc(100vh - 90px);display:flex;flex-direction:column;padding:14px}
+.rb-pool .pool-list{overflow:auto;flex:1;display:grid;gap:5px;margin-top:10px;padding:4px;border-radius:5px;min-height:120px}
+.rb-pool .pool-list.over{outline:2px dashed var(--red-hi)}
+.chip-m{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:4px;border:1px solid rgba(217,169,87,.16);border-left:3px solid var(--cc);background:rgba(0,0,0,.3);cursor:grab;user-select:none}
+.chip-m:hover{border-color:var(--gold-lo)}
+.chip-m.sel{outline:2px solid var(--gold);box-shadow:0 0 12px rgba(226,38,26,.45)}
+.chip-m.in{opacity:.5}
+.chip-m .nm{font:700 13px Cinzel,serif;color:var(--cc);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip-m .tag{font:700 9px Cinzel,serif;letter-spacing:.1em;color:var(--muted)}
+.rb-filters{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.rb-filters button{all:unset;cursor:pointer;line-height:0;border-radius:50%;opacity:.4}
+.rb-filters button.on,.rb-filters button:hover{opacity:1}
+.rb-filters .txt{line-height:1;border-radius:999px;font:700 10px Cinzel,serif;letter-spacing:.1em;padding:4px 9px;border:1px solid var(--line);opacity:1;color:var(--muted)}
+.rb-filters .txt.on{background:var(--gold);color:#1a0503}
+.team-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.team-row button{all:unset;cursor:pointer;font:700 11.5px Cinzel,serif;letter-spacing:.06em;padding:7px 12px;border-radius:5px;border:1px solid var(--line);color:var(--muted);background:rgba(0,0,0,.3)}
+.team-row button small{font:italic 400 13px Cormorant,serif;color:#7d6550;margin-left:4px}
+.team-row button.on{border-color:var(--gold);color:var(--gold-hi);background:linear-gradient(180deg,rgba(179,18,12,.35),rgba(0,0,0,.3))}
+.groups.edit .slot{cursor:pointer;position:relative}
+.groups.edit .slot.filled{cursor:grab}
+.groups.edit .slot.over{outline:2px dashed var(--gold);background:rgba(217,169,87,.12)}
+.groups.edit .slot.inspect{outline:1px solid var(--gold)}
+.groups.edit .slot .x{all:unset;cursor:pointer;color:var(--muted);font-size:12px;padding:2px 5px;border-radius:3px;opacity:0}
+.groups.edit .slot:hover .x{opacity:1}
+.groups.edit .slot .x:hover{background:rgba(122,42,34,.5);color:#f6b3a8}
+.groups.edit .slot.empty.armed{border-left-color:var(--gold);color:var(--gold);background:rgba(217,169,87,.08)}
+.hint{font-size:15px;color:var(--gold);font-style:italic;min-height:22px;margin:6px 0}
+.insp{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start}
+.class-pick{display:flex;flex-wrap:wrap;gap:5px}
+.class-pick button{all:unset;cursor:pointer;line-height:0;border-radius:50%;opacity:.35}
+.class-pick button.on{opacity:1;box-shadow:0 0 0 2px var(--gold)}
+.gm-table td{padding:6px 5px}
+.gm-table .inp{padding:6px 8px;font-size:15.5px}
+.gm-table select.inp{padding:6px 4px}
+@media (max-width:980px){.rb{grid-template-columns:1fr}.rb-pool{position:static;max-height:none}.rb-pool .pool-list{max-height:280px}}
+.groups.edit{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}

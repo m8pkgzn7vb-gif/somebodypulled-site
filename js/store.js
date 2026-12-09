@@ -117,7 +117,7 @@
 
   /* =================== DEMO (this browser only) =================== */
   function demoStore() {
-    const K = "spdemo:";
+    const K = "spdemo2:";
     const get = (k, d) => { try { const v = localStorage.getItem(K + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
     const set = (k, v) => { try { localStorage.setItem(K + k, JSON.stringify(v)); } catch (e) {} };
     const uid = () => Math.random().toString(36).slice(2, 10);
@@ -126,6 +126,28 @@
     const sget = (k, d) => { const v = get(k, undefined); return v === undefined ? (k in mem ? mem[k] : d) : v; };
     const sset = (k, v) => { mem[k] = v; set(k, v); };
 
+    function demoRoster() {
+      const raw = [
+        ["Pulledbyme", "Mage", "DPS", "Guild Master"], ["Shieldwallsy", "Warrior", "Tank", "Officer"], ["Holyheals", "Priest", "Healer", "Officer"],
+        ["Raidleaderbob", "Shaman", "Healer", "Officer"], ["Frostyfingers", "Mage", "DPS", "Raider"], ["Backstabbath", "Rogue", "DPS", "Raider"],
+        ["Dotsalot", "Warlock", "DPS", "Raider"], ["Barkskinbarb", "Druid", "Tank", "Raider"], ["Totemtom", "Shaman", "Healer", "Raider"],
+        ["Aimedshotz", "Hunter", "DPS", "Raider"], ["Tauntaun", "Warrior", "Tank", "Raider"], ["Felfrank", "Warlock", "DPS", "Raider"],
+        ["Shadowmend", "Priest", "Healer", "Raider"], ["Stabbysue", "Rogue", "DPS", "Member"], ["Moonfiend", "Druid", "Healer", "Member"],
+        ["Petpuller", "Hunter", "DPS", "Member"], ["Arcanagrams", "Mage", "DPS", "Member"], ["Windfurydan", "Shaman", "DPS", "Member"],
+        ["Cleavecleave", "Warrior", "DPS", "Member"], ["Soulshardy", "Warlock", "DPS", "Initiate"], ["Renewal", "Priest", "Healer", "Initiate"],
+        ["Pullsalot", "Hunter", "DPS", "Initiate"], ["Blinkblink", "Mage", "DPS", "Alt"], ["Sapperstan", "Rogue", "DPS", "Alt"],
+      ];
+      const members = raw.map((r, i) => ({ id: "m" + (i + 1), name: r[0], cls: r[1], role: r[2], rank: r[3], level: 60, note: "" }));
+      const ids = n => members.slice(0, n).map(m => m.id);
+      const roster = clone(SP.DEFAULTS.roster);
+      roster.members = members;
+      const T = roster.teams;
+      T[0].slots = ["m2", "m8", "m3", "m4", "m5", "m6", "m7", "m10", "m1", "m9"]; T[0].note = "Tuesday 7:30 PM";
+      T[1].slots = ["m11", "m13", "m15", "m12", "m14", "m16", "m17", "m18", null, null]; T[1].note = "Thursday 7:30 PM";
+      T[4].slots = ids(20);
+      T[5].slots = ids(24);
+      return roster;
+    }
     function seed() {
       if (sget("seeded")) return;
       const roles = SP.DEFAULT_ROLES.map(r => Object.assign({ id: uid() }, clone(r)));
@@ -143,7 +165,7 @@
         { id: 2, created_at: new Date(now - 36e5 * 3).toISOString(), name: "Frostyfingers", cls: "Mage", level: 58, discord: "frosty#0420", about: "Arcane mage, BRD farm veteran, can raid Tue/Thu.", status: "new", notes: null },
         { id: 1, created_at: new Date(now - 864e5 * 2).toISOString(), name: "Shieldwallsy", cls: "Warrior", level: 60, discord: "shieldy", about: "Prot warrior, Ony attuned. Looking for a chill raid team.", status: "contacted", notes: "Talked on Discord, trial Tuesday" },
       ]);
-      sset("content", {});
+      sset("content", { roster: demoRoster() });
       sset("private", { discord_webhook: "" });
       sset("seeded", true);
     }
