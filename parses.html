@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://cdn.discordapp.com https://static-cdn.jtvnw.net https://*.worldofwarcraft.com https://*.blizzard.com https://wow.zamimg.com; font-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex">
+<title>Parses · Somebody Pulled</title>
+<link rel="icon" href="crest_icon.png">
+<link rel="stylesheet" href="css/site.css?v=2fc1d0ea55">
+<link rel="stylesheet" href="css/raid.css?v=22c6577313">
+<link rel="stylesheet" href="css/parses.css?v=cdd19da283">
+</head>
+<body class="raidpage parses">
+<div class="lv-top">
+  <a class="lv-brand" href="./"><img src="crest_icon.png" alt=""><span class="gold-text">Somebody Pulled</span></a>
+  <div class="lv-title"><b>Parses</b><span class="muted">members only</span></div>
+  <nav class="ps-tabs" id="psTabs" hidden>
+    <button data-v="reports" aria-selected="true">Raid reports</button>
+    <button data-v="gear">Gear &amp; upgrades</button>
+    <button data-v="logger">Raid Logger</button>
+  </nav>
+  <div class="lv-tools"><a class="btn" href="admin.html" id="acctBtn">Member Login</a></div>
+</div>
+
+<div class="lv-gate rp-card" id="gate" hidden>
+  <h2>Parses are for guild members</h2>
+  <p id="gateMsg">Sign in with your guild account to see raid parses and gear upgrades.</p>
+  <a class="btn primary" href="admin.html">Member Login</a>
+</div>
+<div class="ps-loading" id="loading">Loading…</div>
+
+<!-- ============ RAID REPORTS (Warcraft Logs) ============ -->
+<main class="ps-main" id="v-reports" hidden>
+  <aside class="rp-card ps-list">
+    <div class="ps-listhead"><h2>Reports</h2><button class="btn sm" id="refreshReports" title="Check Warcraft Logs for new reports">↻</button></div>
+    <div id="reports"><p class="muted">Loading reports…</p></div>
+    <p class="muted small" id="wclLink"></p>
+  </aside>
+  <section class="ps-report" id="report">
+    <div class="rp-card ps-empty"><h2>Pick a report</h2><p class="muted">Choose a raid on the left to see damage, healing, deaths and parses for each boss. Click a player's name to open their gear.</p></div>
+  </section>
+</main>
+
+<!-- ============ GEAR & UPGRADES ============ -->
+<main class="ps-gear" id="v-gear" hidden>
+  <div class="ps-gearbar rp-card">
+    <label>Character <select id="charPick" class="inp"></select></label>
+    <label>Spec <select id="specPick" class="inp"></select></label>
+    <button class="btn sm" id="gearRefresh" title="Get the latest gear from Blizzard">Refresh gear</button>
+    <span class="muted small" id="gearNote"></span>
+  </div>
+  <div class="ps-gearwrap">
+    <div id="charWin"></div>
+    <aside class="rp-card ps-slot" id="slotPanel"><h2>Slot details</h2><p class="muted">Hover a slot to see the item. Click it for the upgrade path, stat differences and enchant check.</p></aside>
+  </div>
+  <div class="rp-card ps-summary" id="gearSummary" hidden></div>
+</main>
+
+<!-- ============ RAID LOGGER ============ -->
+<main class="ps-main" id="v-logger" hidden>
+  <aside class="rp-card ps-list"><h2>Raid nights</h2><div id="sessions"><p class="muted">Loading…</p></div></aside>
+  <section id="session"><div class="rp-card ps-empty"><h2>Pick a raid night</h2><p class="muted">Pulls, kill times and loot recorded by the guild's Raid Logger.</p></div></section>
+</main>
+
+<div class="wtip" id="tip" hidden></div>
+<div class="toast" id="toast"></div>
+<script src="js/config.js?v=ed4a872223"></script>
+<script src="js/schema.js?v=d343b99879"></script>
+<script src="js/store.js?v=81db8fe52c"></script>
+<script src="js/parses-data.js?v=573df5ce36"></script>
+<script src="js/parses.js?v=7750ee2018"></script>
+<script src="js/update-check.js?v=b765db9277"></script>
+</body>
+</html>

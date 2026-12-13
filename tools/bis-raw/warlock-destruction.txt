@@ -1,0 +1,50 @@
+PRE|Head|Spellweaver's Turban|22267|General Drakkisath (Blackrock Spire)
+PRE|Head|Crimson Felt Hat|18727|Magistrate Barthilas (Stratholme)
+PRE|Head|Master's Hat of Magic|10250|World drop
+PRE|Neck|Orb of the Darkmoon|19426|Darkmoon Faire 1200 tickets
+PRE|Neck|Nacreous Shell Necklace|22403|Cannon Master Willey (Stratholme)
+PRE|Neck|Beads of Ogre Mojo|22149|Falrin's Vendetta quest
+PRE|Shoulders|Mantle of the Timbermaw|19050|Tailoring
+PRE|Shoulders|Argent Shoulders|19059|Tailoring
+PRE|Shoulders|Burial Shawl|18681|Scholomance
+PRE|Back|Arcanoweave Cloak|272411|Pix Xizzix (Stranglethorn Vale)
+PRE|Back|Archivist Cape of Magic|13386|Archivist Galford (Stratholme)
+PRE|Back|Amplifying Cloak|18350|Magister Kalendris (Dire Maul)
+PRE|Chest|Robe of the Void|14153|Tailoring
+PRE|Chest|Robes of Dark Summons|280057|Impaan the Imprisoner (Blackmaw Hold)
+PRE|Chest|Alanna's Embrace|13314|Ras Frostwhisper (Scholomance)
+PRE|Wrist|Dryad's Wrist Bindings|19595|Warsong Outriders (Exalted)
+PRE|Wrist|Tearfall Bracers of Magic|13409|The Unforgiven (Stratholme)
+PRE|Wrist|Sublime Wristguards|18497|Dire Maul
+PRE|Hands|Gloves of Spell Mastery|14146|Tailoring
+PRE|Hands|Deathmist Wraps|22077|Tier 0.5 quest
+PRE|Hands|Hands of Power|13253|Quartermaster Zigris (Blackrock Spire)
+PRE|Waist|Belt of the Archmage|18405|Tailoring
+PRE|Waist|Magician's Cord|272393|Pix Xizzix (Stranglethorn Vale)
+PRE|Waist|Ban'thok Sash|11662|Ok'thor the Breaker (Blackrock Depths)
+PRE|Legs|Outrider's Silk Leggings|22747|Warsong Outriders (Exalted)
+PRE|Legs|Skyshroud Leggings|13170|Highlord Omokk (Blackrock Spire)
+PRE|Legs|Leggings of Torment|22342|Lord Valthalak (Blackrock Spire)
+PRE|Feet|Master's Boots of Magic|10247|World drop
+PRE|Feet|Omnicast Boots|11822|Golem Lord Argelmach (Blackrock Depths)
+PRE|Feet|Venomspew Footpads|275606|Tailoring
+PRE|Feet|Dragonrider Boots|18102|Warchief Rend Blackhand (Blackrock Spire)
+PRE|Ring|Rune Band of Wizardry|22339|Lord Valthalak (Blackrock Spire)
+PRE|Ring|Warden's Signet of Brilliance|275982|The Watchers (Exalted)
+PRE|Ring|Watcher's Signet of Brilliance|275977|The Watchers (Revered)
+PRE|Ring|Channeler's Ring|272406|Pix Xizzix (Stranglethorn Vale)
+PRE|Trinket|Weakness Analyzer|272438|Pix Xizzix (Stranglethorn Vale)
+PRE|Trinket|Royal Seal of Eldre'Thalas|18467|Dire Maul quest
+PRE|Trinket|Eye of the Beast|13968|Blackrock Spire quest
+PRE|Trinket|Briarwood Reed|12930|Jed Runewatcher (Blackrock Spire)
+PRE|Main Hand|Sageblade|22383|Blacksmithing
+PRE|Main Hand|Mindfang|20214|The Defilers (Exalted)
+PRE|Main Hand|Witchblade|13964|Darkmaster Gandling (Scholomance)
+PRE|Two-Hand|Ironbark Staff|20220|The Defilers (Exalted)
+PRE|Two-Hand|Headmaster's Charge|13937|Darkmaster Gandling (Scholomance)
+PRE|Two-Hand|Staff of Sorrow|280082|Mopes (Blackmaw Hold)
+PRE|Off Hand|Therazane's Touch|19315|Alterac Valley (Exalted)
+PRE|Off Hand|Tome of Fiery Arcana|19311|Alterac Valley
+PRE|Off Hand|Obsidian Bauble|18316|Pusillin (Dire Maul)
+PRE|Ranged|Bonecreeper Stylus|13938|Darkmaster Gandling (Scholomance)
+PRE|Ranged|Oblivion's Touch|18761|Death Knight Darkreaver (Scholomance)

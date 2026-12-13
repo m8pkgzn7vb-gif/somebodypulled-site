@@ -1,0 +1,18 @@
+PRE|Head|Stalwart Helm|250599|Blacksmithing
+PRE|Neck|Horn of Ve'han|275736|Work Well Done quest
+PRE|Shoulders|Stockade Pauldrons|14552|World drop
+PRE|Back|Arcanoweave Cloak|272411|Pix Xizzix (Stranglethorn Vale)
+PRE|Chest|Soulforge Chestguards|226992|Tier 0.5 quest
+PRE|Wrist|Soulforge Wristguards|226985|Tier 0.5 quest
+PRE|Hands|Soulforge Handguards|226990|Tier 0.5 quest
+PRE|Waist|Warder's Waistguard|250573|Blacksmithing
+PRE|Waist|Vindicator's Belt|272404|Pix Xizzix (Stranglethorn Vale)
+PRE|Legs|Sentinel's Lamellar Legguards|22753|Silverwing Sentinels (Exalted)
+PRE|Feet|Soulforge Warboots|226974|Tier 0.5 quest
+PRE|Ring|Don Julio's Band|19325|Stormpike Guard (Exalted)
+PRE|Ring|Ring of Awareness|272409|Pix Xizzix (Stranglethorn Vale)
+PRE|Trinket|The Lion Horn of Stormwind|14557|World drop (BoE)
+PRE|Trinket|Adaptive Combat Assistant|272437|Pix Xizzix (Stranglethorn Vale)
+PRE|Main Hand|Sageblade|22383|Blacksmithing
+PRE|Off Hand|The Immovable Object|19321|Stormpike Guard (Exalted)
+PRE|Relic|Libram of Fervor|23203|World drop (BoE)

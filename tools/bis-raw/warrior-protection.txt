@@ -1,0 +1,42 @@
+PRE|Head|Lionheart Helm|12640|Blacksmithing
+PRE|Head|Helm of the Executioner|22411|Baron Rivendare (Stratholme)
+PRE|Head|Faceguard of Heroism|226869|Tier 0.5 quest
+PRE|Shoulders|Pauldrons of Heroism|226867|Tier 0.5 quest
+PRE|Shoulders|Spaulders of Containment|287022|Alcaz Prison
+PRE|Shoulders|Ebonsteel Spaulders|12557|Princess Moira Bronzebeard (Blackrock Depths)
+PRE|Back|Stalwart Cloak|272415|Pix Xizzix (Stranglethorn Vale)
+PRE|Back|Howler's Furs|272414|Pix Xizzix (Stranglethorn Vale)
+PRE|Back|Shifting Cloak|18511|Leatherworking
+PRE|Chest|Breastplate of the Chromatic Flight|12895|Blackrock Spire quest
+PRE|Chest|Breastplate of Heroism|226862|Tier 0.5 quest
+PRE|Chest|Savage Gladiator Chain|11726|Gorosh the Dervish (Blackrock Depths)
+PRE|Wrist|Wristguards of Heroism|226865|Tier 0.5 quest
+PRE|Wrist|Battleborn Armbraces|12936|Warchief Rend Blackhand (Blackrock Spire)
+PRE|Wrist|Gargantuan Wristguards|280010|Titanosaur
+PRE|Hands|Handguards of Heroism|226870|Tier 0.5 quest
+PRE|Hands|Edgemaster's Handguards|14551|World drop
+PRE|Waist|Valiant's Waistguard|272403|Pix Xizzix (Stranglethorn Vale)
+PRE|Waist|Girdle of Extracted Answers|276742|The Questioner
+PRE|Waist|Brigam Girdle|13142|General Drakkisath (Blackrock Spire)
+PRE|Legs|Handcrafted Mastersmith Leggings|13498|Goraluk Anvilcrack (Blackrock Spire)
+PRE|Legs|Legguards of Heroism|226868|Tier 0.5 quest
+PRE|Feet|Furbolg Berserker's Boots|287033|Blackmaw Hold
+PRE|Feet|Sabatons of Heroism|226871|Tier 0.5 quest
+PRE|Feet|Ribsteel Footguards|13259|Urok Doomhowl (Blackrock Spire)
+PRE|Neck|Amulet of the Darkmoon|19491|Darkmoon Faire 1200 tickets
+PRE|Neck|Beads of Ogre Might|22150|Falrin's Vendetta quest
+PRE|Neck|Mark of Fordring|15411|In Dreams quest
+PRE|Ring|Don Julio's Band|19325|Stormpike Guard / Frostwolf Clan (Exalted)
+PRE|Ring|Cutthroat's Signet|272408|Pix Xizzix (Stranglethorn Vale)
+PRE|Ring|Blackstone Ring|17713|Princess Theradras (Maraudon)
+PRE|Trinket|Adaptive Combat Assistant|272437|Pix Xizzix (Stranglethorn Vale)
+PRE|Trinket|Royal Seal of Eldre'Thalas|18466|Dire Maul quest
+PRE|Trinket|Heart of Wyrmthalak|22321|Overlord Wyrmthalak (Blackrock Spire)
+PRE|Main Hand|Ironfoe|11684|Emperor Dagran Thaurissan (Blackrock Depths)
+PRE|Main Hand|Iceblade Hacker|13952|Ras Frostwhisper (Scholomance)
+PRE|Main Hand|Persuader|22384|Blacksmithing
+PRE|Off Hand|The Immovable Object|19321|Alterac Valley (Exalted)
+PRE|Off Hand|Blackskull Shield|1169|World drop
+PRE|Off Hand|Intricately Runed Shield|18696|Ras Frostwhisper (Scholomance)
+PRE|Ranged|Satyr's Bow|18323|Zevrim Thornhoof (Dire Maul)
+PRE|Ranged|Bloodseeker|19107|Alterac Valley quest

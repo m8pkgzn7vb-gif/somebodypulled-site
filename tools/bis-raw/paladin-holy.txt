@@ -1,0 +1,16 @@
+PRE|Head|Living Crown|252561|Leatherworking
+PRE|Neck|Animated Chain Necklace|18723|Ramstein the Gorger (Stratholme)
+PRE|Shoulders|Premier Lamellar Shoulders|274247|PvP vendor
+PRE|Back|Hide of the Wild|18510|Leatherworking
+PRE|Chest|Breastplate of Salvation|250601|Blacksmithing
+PRE|Wrist|Loomguard Armbraces|13969|Kirtonos the Herald (Scholomance)
+PRE|Hands|Premier Lamellar Gauntlets|274256|PvP vendor
+PRE|Waist|Sash of Mercy|14553|World drop
+PRE|Legs|Martyr's Legplates|250600|Blacksmithing
+PRE|Feet|Verdant Footpads|13954|Stonespine (Stratholme)
+PRE|Ring|Band of Mending|22334|Stratholme
+PRE|Ring|Fordring's Seal|16058|In Dreams quest
+PRE|Trinket|Serenity Field|272439|Pix Xizzix (Stranglethorn Vale)
+PRE|Trinket|Royal Seal of Eldre'Thalas|18472|Dire Maul quest
+PRE|Main Hand|Hammer of the Grand Crusader|18717|Stratholme
+PRE|Relic|Libram of Economy|272436|Pix Xizzix (Stranglethorn Vale)

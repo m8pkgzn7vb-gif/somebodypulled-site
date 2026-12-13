@@ -1,0 +1,50 @@
+P1|Head|Manaflare Crown|280455|Raid
+P1|Neck|King's Covenant|278495|Raid
+P1|Shoulders|Manaflare Mantle|280454|Raid
+P1|Back|Astral Veil|278539|Vaelorian (Hyjal Summit)
+P1|Chest|Manaflare Robes|280450|Raid
+P1|Wrist|Moonwake Bands|278210|Bandalar, Summit Guardian (Hyjal Summit)
+P1|Hands|Manaflare Gloves|280451|Raid
+P1|Waist|Belt of the Archmage|18405|Tailoring
+P1|Legs|Wildweave Pants|278389|Tracker Stillwind (Hyjal Summit)
+P1|Feet|Manaflare Boots|280452|Raid
+P1|Ring|Channeler's Ring|272406|Pix Xizzix (Stranglethorn Vale)
+P1|Ring|Band of the Bound Wyrm|278395|Raid
+P1|Trinket|Draconic Infused Emblem|22268|General Drakkisath (Blackrock Spire)
+P1|Trinket|Prism of Duality|278304|Anara Chillwind (Hyjal Summit)
+P1|Main Hand|Sageblade|22383|Blacksmithing
+P1|Off Hand|Ancient Cornerstone Grimoire|17067|Onyxia
+P1|Ranged|Wand of Forgotten Wails|278226|Old Gloomlurker (Hyjal Summit)
+PRE|Head|Sorcerer's Crown|226935|Tier 0.5 quest
+PRE|Neck|Nacreous Shell Necklace|22403|Cannon Master Willey (Stratholme)
+PRE|Shoulders|Sorcerer's Mantle|226936|Tier 0.5 quest
+PRE|Back|Arcanoweave Cloak|272411|Pix Xizzix (Stranglethorn Vale)
+PRE|Chest|Robe of the Archmage|14152|Tailoring
+PRE|Wrist|Sorcerer's Bindings|226929|Tier 0.5 quest
+PRE|Hands|Sorcerer's Gauntlets|226930|Tier 0.5 quest
+PRE|Waist|Belt of the Archmage|18405|Tailoring
+PRE|Legs|Sorcerer's Leggings|226933|Tier 0.5 quest
+PRE|Feet|Sorcerer's Sandals|226931|Tier 0.5 quest
+PRE|Ring|Channeler's Ring|272406|Pix Xizzix (Stranglethorn Vale)
+PRE|Ring|Songstone of Ironforge|12543|The Princess's Surprise (Blackrock Depths)
+PRE|Trinket|Eye of the Beast|13968|General Drakkisath's Demise (Blackrock Spire)
+PRE|Trinket|Draconic Infused Emblem|22268|General Drakkisath (Blackrock Spire)
+PRE|Main Hand|Sageblade|22383|Blacksmithing
+PRE|Off Hand|Therazane's Touch|19315|Stormpike Guard (Exalted)
+PRE|Ranged|Bonecreeper Stylus|13938|Darkmaster Gandling (Scholomance)
+BUDGET|Head|Spellweaver's Turban|22267|General Drakkisath (Blackrock Spire)
+BUDGET|Neck|Nacreous Shell Necklace|22403|Cannon Master Willey (Stratholme)
+BUDGET|Shoulders|Burial Shawl|18681|Scholomance
+BUDGET|Back|Arcanoweave Cloak|272411|Pix Xizzix (Stranglethorn Vale)
+BUDGET|Chest|Robes of Dark Summons|280057|Impaan the Imprisoner (Blackmaw Hold)
+BUDGET|Wrist|Magister's Bindings|16683|Blackrock Spire
+BUDGET|Hands|Magister's Gloves|16684|Scholomance
+BUDGET|Waist|Ban'thok Sash|11662|Ok'thor the Breaker (Blackrock Depths)
+BUDGET|Legs|Magister's Leggings|16687|Baron Rivendare (Stratholme)
+BUDGET|Feet|Kayser's Boots of Precision|22231|War Master Voone (Blackrock Spire)
+BUDGET|Ring|Channeler's Ring|272406|Pix Xizzix (Stranglethorn Vale)
+BUDGET|Ring|Songstone of Ironforge|12543|The Princess's Surprise (Blackrock Depths)
+BUDGET|Trinket|Weakness Analyzer|272438|Pix Xizzix (Stranglethorn Vale)
+BUDGET|Trinket|Draconic Infused Emblem|22268|General Drakkisath (Blackrock Spire)
+BUDGET|Main Hand|Headmaster's Charge|13937|Darkmaster Gandling (Scholomance)
+BUDGET|Ranged|Bonecreeper Stylus|13938|Darkmaster Gandling (Scholomance)

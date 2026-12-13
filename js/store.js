@@ -194,6 +194,9 @@
       async setPicture(src) { const c = await sb(); return ok(await c.rpc("set_profile_picture", { src })); },
       async blizzardStatus() { const c = await sb(); return ok(await c.rpc("blizzard_status")); },
       async setBlizzardKeys(id, secret) { const c = await sb(); ok(await c.rpc("set_blizzard_keys", { cid: id, csecret: secret })); },
+      async wclStatus() { const c = await sb(); return ok(await c.rpc("wcl_status")); },
+      async setWclKeys(id, secret) { const c = await sb(); ok(await c.rpc("set_wcl_keys", { cid: id, csecret: secret })); },
+      async setWclGuild(guild, site) { const c = await sb(); return ok(await c.rpc("set_wcl_guild", { guild, site })); },
       async updateMyName(name) {
         const c = await sb(); const s = await this.session();
         ok(await c.from("profiles").update({ display_name: name }).eq("id", s.user.id));
@@ -393,6 +396,9 @@
       async setPicture() { deny("Character portraits come from Blizzard, so picking one works once the site is connected to Supabase."); },
       async blizzardStatus() { return { configured: false, demo: true }; },
       async setBlizzardKeys() { deny("Blizzard API keys can only be saved once the site is connected to Supabase."); },
+      async wclStatus() { return null; },
+      async setWclKeys() { deny("Warcraft Logs keys can only be saved once the site is connected to Supabase."); },
+      async setWclGuild() { deny("Works once the site is connected to Supabase."); },
       async updateMyName(name) { const users = sget("users", []); users.find(x => x.id === getSess()).display_name = name; sset("users", users); },
       async usernameAvailable(u) {
         return /^[A-Za-z0-9_.-]{3,20}$/.test(u || "") && !sget("users", []).some(x => (x.username || "").toLowerCase() === u.toLowerCase());

@@ -1,0 +1,38 @@
+PRE|Head|Black Dragonscale Helm|252605|Leatherworking
+PRE|Head|Backwood Helm|18421|Dire Maul quest
+PRE|Head|Beastmaster's Cap|226887|Tier 0.5 quest
+PRE|Shoulders|Darkspear Epaulets|272106|Darkspear Raiders (Exalted)
+PRE|Shoulders|Bone Golem Shoulders|18686|Rattlegore (Scholomance)
+PRE|Back|Cape of the Black Baron|13340|Baron Rivendare (Stratholme)
+PRE|Back|Heliotrope Cloak|18496|Dire Maul
+PRE|Chest|Dawn Armor|252483|Leatherworking
+PRE|Chest|Beastmaster's Tunic|226886|Tier 0.5 quest
+PRE|Chest|Ogre Forged Hauberk|18530|Dire Maul
+PRE|Wrist|Beastmaster's Bindings|22011|Tier 0.5 quest
+PRE|Wrist|Satyrhide Armbands|270125|Dire Maul quest
+PRE|Wrist|Bracers of the Eclipse|18375|Prince Tortheldrin (Dire Maul)
+PRE|Hands|Devilsaur Gauntlets|15063|Leatherworking
+PRE|Hands|Gauntlets of Accuracy|18349|Illyanna Ravenoak (Dire Maul)
+PRE|Hands|Voone's Vice Grips|13963|Blackrock Spire quest
+PRE|Waist|Ranger's Belt|272397|Pix Xizzix (Stranglethorn Vale)
+PRE|Waist|Warpwood Binding|18393|Tendris Warpwood (Dire Maul)
+PRE|Legs|Devilsaur Leggings|15062|Leatherworking
+PRE|Legs|Plaguehound Leggings|18736|Stratholme
+PRE|Feet|Windreaver Greaves|13967|Kirtonos the Herald (Scholomance)
+PRE|Feet|Beastmaster's Treads|226881|Tier 0.5 quest
+PRE|Feet|Bloodmail Boots|14616|Scholomance
+PRE|Neck|Pendant of Celerity|22340|Lord Valthalak (Blackrock Spire)
+PRE|Neck|Beads of Ogre Might|22150|Falrin's Vendetta quest
+PRE|Neck|Mark of Fordring|15411|In Dreams quest
+PRE|Ring|Don Julio's Band|19325|Stormpike Guard / Frostwolf Clan (Exalted)
+PRE|Ring|Cutthroat's Signet|272408|Pix Xizzix (Stranglethorn Vale)
+PRE|Ring|Tarnished Elven Ring|18500|Dire Maul
+PRE|Trinket|Blackhand's Breadth|13965|Blackrock Spire quest
+PRE|Trinket|Heart of Wyrmthalak|22321|Overlord Wyrmthalak (Blackrock Spire)
+PRE|Trinket|Highborne Research Tablet|260205|Azshara quest
+PRE|Two-Hand|Legionite Glaive|250619|Blacksmithing
+PRE|Two-Hand|Beastslayer's Trident|279910|Quest
+PRE|Main Hand|Tooth of the Matriarch|280021|Direhorn Matriarch
+PRE|Ranged|Eaglehorn Long Bow|13023|World drop
+PRE|Ranged|Bloodseeker|19107|Alterac Valley quest
+PRE|Ranged|Deep Jungle Rifle|280020|Thunderhoof (Shaper's Terrace)
