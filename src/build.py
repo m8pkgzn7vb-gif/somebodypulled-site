@@ -1,5 +1,5 @@
 """Builds index.html from src/index.template.html and stamps cache-busting versions
-(?v=<content hash>) on every local CSS/JS file in index.html, admin.html and privacy.html,
+(?v=<content hash>) on every local CSS/JS file in index.html and the other HTML pages,
 so browsers and GitHub's cache never mix new pages with old scripts."""
 import hashlib, pathlib, re
 root = pathlib.Path(__file__).resolve().parent.parent
@@ -21,7 +21,7 @@ def ver(rel):
     return hashlib.sha1((root / rel).read_bytes()).hexdigest()[:10]
 
 pat = re.compile(r'((?:src|href)=")((?:js|css)/[\w./-]+\.(?:js|css))(?:\?v=[0-9a-f]+)?(")')
-for page in ["index.html", "admin.html", "privacy.html", "terms.html", "logger.html", "live.html"]:
+for page in ["index.html", "admin.html", "privacy.html", "terms.html", "logger.html", "live.html", "parses.html"]:
     p = root / page
     p.write_text(pat.sub(lambda m: f'{m.group(1)}{m.group(2)}?v={ver(m.group(2))}{m.group(3)}', p.read_text()))
 print("built + versioned")

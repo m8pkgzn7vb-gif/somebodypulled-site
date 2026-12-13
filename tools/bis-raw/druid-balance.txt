@@ -1,0 +1,51 @@
+P1|Head|Starsong Circlet|278457|Lady Starsong (Hyjal Summit)
+P1|Head|Crown of the Hollow Queen|278615|Chillhowl (Barrow Deeps)
+PRE|Head|Spellweaver's Turban|22267|General Drakkisath (Blackrock Spire)
+PRE|Head|Feralheart Cowl|226773|Tier 0.5 quest
+P1|Neck|King's Covenant|278495|Raid
+PRE|Neck|Nacreous Shell Necklace|22403|Cannon Master Willey (Stratholme)
+PRE|Neck|Orb of the Darkmoon|19426|Darkmoon Faire 1200 tickets
+P1|Shoulders|Auroral Epaulets|278607|Chillhowl (Barrow Deeps)
+P1|Shoulders|Mantle of Malignant Ascension|279482|Valdrus Blackthorne (Hyjal Summit)
+PRE|Shoulders|Feralheart Spaulders|226778|Tier 0.5 quest
+P1|Back|Astral Veil|278539|Vaelorian (Hyjal Summit)
+P1|Back|Sapphiron Drape|17078|Onyxia
+PRE|Back|Arcanoweave Cloak|272411|Pix Xizzix (Stranglethorn Vale)
+P1|Chest|Starshaper Vestments|278307|Anara Chillwind (Hyjal Summit)
+PRE|Chest|Feralheart Vest|226776|Tier 0.5 quest
+PRE|Chest|Robes of Dark Summons|280057|Impaan the Imprisoner (Blackmaw Hold)
+P1|Wrist|Dreamsap Wristguards|278542|Elder Minderel (Hyjal Summit)
+P1|Wrist|Moonwake Bands|278210|Bandalar (Hyjal Summit)
+PRE|Wrist|Tearfall Bracers|13409|The Unforgiven (Stratholme)
+PRE|Wrist|Feralheart Wraps|226775|Tier 0.5 quest
+P1|Hands|Grovekeeper Grips|281003|Raid
+P1|Hands|Gloves of Unbound Thought|279485|Ancient of Decay (Hyjal Summit)
+PRE|Hands|Hands of Power|13253|Quartermaster Zigris (Blackrock Spire)
+PRE|Hands|Feralheart Hands|226777|Tier 0.5 quest
+P1|Waist|Webwoven Sash|278659|Khalith the Dreadspinner (Barrow Deeps)
+PRE|Waist|Belt of the Archmage|18405|Tailoring
+PRE|Waist|Ban'thok Sash|11662|Ok'thor the Breaker (Blackrock Depths)
+P1|Legs|Miststalker Leggings|278414|Old Gloomlurker (Hyjal Summit)
+P1|Legs|Wildweave Pants|278389|Tracker Stillwind (Hyjal Summit)
+PRE|Legs|Ironfeather Leggings|252486|Leatherworking
+PRE|Legs|Skyshroud Leggings|13170|Highlord Omokk (Blackrock Spire)
+P1|Feet|Grovekeeper Stompers|281002|Raid
+PRE|Feet|Waterspout Boots|18322|Hydrospawn (Dire Maul)
+PRE|Feet|Omnicast Boots|11822|Golem Lord Argelmach (Blackrock Depths)
+PRE|Feet|Feralheart Galoshes|226774|Tier 0.5 quest
+P1|Ring|Band of the Bound Wyrm|278395|Raid
+P1|Ring|Warden's Signet of Brilliance|275982|The Watchers (Exalted)
+PRE|Ring|Rune Band of Wizardry|22339|Lord Valthalak (Blackrock Spire)
+PRE|Ring|Channeler's Ring|272406|Pix Xizzix (Stranglethorn Vale)
+P1|Trinket|Prism of Duality|278304|Anara Chillwind (Hyjal Summit)
+PRE|Trinket|Weakness Analyzer|272438|Pix Xizzix (Stranglethorn Vale)
+PRE|Trinket|Briarwood Reed|12930|Jed Runewatcher (Blackrock Spire)
+PRE|Trinket|Eye of the Beast|13968|Blackrock Spire quest
+P1|Two-Hand|Key to the Kingdom|228166|Onyxia
+P1|Two-Hand|Soulrip Staff|278229|Kathris (Hyjal Summit)
+PRE|Two-Hand|Headmaster's Charge|13937|Darkmaster Gandling (Scholomance)
+P1|Off Hand|Ancient Cornerstone Grimoire|17067|Onyxia
+PRE|Off Hand|Tome of the Lost|22253|General Drakkisath (Blackrock Spire)
+P1|Relic|Idol of the Wild Court|278460|Raid
+PRE|Relic|Swarming Idol|272430|Pix Xizzix (Stranglethorn Vale)
+PRE|Relic|Idol of the Moon|23197|Dire Maul

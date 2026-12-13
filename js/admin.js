@@ -200,6 +200,7 @@ function navItems() {
   if (can("stream.manage")) items.push({ id: "stream", label: "Twitch Stream", icon: "▶", grp: "Edit Website" });
   if (can("applications.view")) items.push({ id: "applications", label: "Applications", icon: "✉", grp: "Guild" });
   items.push({ id: "raids", label: "Raid nights", icon: "☠", grp: "Guild" });
+  if (ACC && ACC.active && ACC.role_id) items.push({ id: "parses", label: "Parses & gear", icon: "⚔", grp: "Guild", href: "parses.html" });
   if (can("users.manage")) items.push({ id: "accounts", label: "Accounts", icon: "☻", grp: "Administration" });
   if (can("roles.manage")) items.push({ id: "ranks", label: "Ranks & Permissions", icon: "♛", grp: "Administration" });
   if (can("settings.manage")) items.push({ id: "settings", label: "Settings", icon: "⚙", grp: "Administration" });
@@ -212,11 +213,12 @@ function buildNav() {
   navItems().forEach(it => {
     if (it.grp !== last && it.grp) html += `<div class="grp">${esc(it.grp)}</div>`;
     last = it.grp;
+    if (it.href) { html += `<a class="nav" href="${esc(it.href)}"><i>${it.icon}</i>${esc(it.label)} ↗</a>`; return; }
     html += `<a class="nav" data-r="${it.id}"><i>${it.icon}</i>${esc(it.label)}${it.id === "applications" && newApps ? `<span class="dot" title="${newApps} new"></span>` : ""}</a>`;
   });
   $("#sideNav").innerHTML = html;
-  $$("#sideNav a.nav").forEach(a => a.addEventListener("click", () => go(a.dataset.r)));
-  $("#mobileNav").innerHTML = navItems().map(it => `<option value="${it.id}">${esc((it.grp ? it.grp + " · " : "") + it.label)}</option>`).join("");
+  $$("#sideNav a.nav[data-r]").forEach(a => a.addEventListener("click", () => go(a.dataset.r)));
+  $("#mobileNav").innerHTML = navItems().filter(it => !it.href).map(it => `<option value="${it.id}">${esc((it.grp ? it.grp + " · " : "") + it.label)}</option>`).join("");
   $("#mobileNav").onchange = e => go(e.target.value);
   $("#meBox").innerHTML = `<b>${avatar(ACC.avatar_url, "", 22)}${esc(ACC.display_name || ACC.email)}</b><span class="rank-pill ${ACC.is_super ? "super" : ""}">${esc(ACC.role || "No rank")}</span>`;
   $("#demoStrip").classList.toggle("hide", S.mode !== "demo");
@@ -234,7 +236,7 @@ window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); 
 
 function go(r, force) {
   if (!force && dirty) return confirmLeave();
-  const allowed = navItems().map(i => i.id);
+  const allowed = navItems().filter(i => !i.href).map(i => i.id);
   if (!allowed.includes(r)) r = "dashboard";
   route = r; setDirty(false); W = null;
   history.replaceState(null, "", "#/" + r);
@@ -782,6 +784,8 @@ async function pgSettings() {
     { key: "wowRequireGuild", label: "Only allow characters in that guild", type: "bool", w: 2 },
   ];
   let bz = null; try { bz = await S.blizzardStatus(); } catch (e) {}
+  let wl = null; try { wl = await S.wclStatus(); } catch (e) {}
+  const wlGuild = wl ? (wl.guild_id ? `${wl.site_url}/guild/id/${wl.guild_id}` : wl.guild_name ? `${wl.site_url}/guild/${wl.guild_region}/${wl.guild_server}/${wl.guild_name}` : "") : "";
   $("#page").innerHTML = `
     <div class="panelbox"><h2>Sign-in options</h2><p class="help">Controls how people sign in. Discord, Twitch, Google and Apple sign-in each also need their provider switched on in Supabase (Authentication → Providers) — only tick the ones you've set up.</p>
       <div class="fgrid" id="form"></div>
@@ -800,6 +804,18 @@ async function pgSettings() {
       <div class="fgrid"><label class="field w3"><span>Client ID</span><input class="inp" id="bzId" autocomplete="off" spellcheck="false"></label>
         <label class="field w3"><span>Client Secret</span><input class="inp" id="bzSecret" type="password" autocomplete="new-password" spellcheck="false"></label></div>
       <div style="display:flex;justify-content:flex-end;gap:8px">${bz && bz.configured ? '<button class="btn danger" id="bzClear">Remove keys</button>' : ""}<button class="btn" id="bzSave"${ACC.is_super ? "" : " disabled title=\"Super Admin only\""}>Save API keys</button></div></div>
+    <div class="panelbox"><h2>Parses (Warcraft Logs)</h2><p class="help">The members-only <a href="parses.html" target="_blank" rel="noopener">Parses page</a> lists the guild's Warcraft Logs reports with damage, healing, deaths and parse percentiles, and shows each member's gear against the BiS lists.
+        Reports are fetched by the database and cached, so members never need their own Warcraft Logs account.</p>
+      <div class="fgrid"><label class="field w4"><span>Guild page on Warcraft Logs</span><input class="inp" id="wlGuild" value="${esc(wlGuild)}" placeholder="https://forever.warcraftlogs.com/guild/id/12345" spellcheck="false"></label>
+        <label class="field w2"><span>Warcraft Logs site</span><input class="inp" id="wlSite" value="${esc((wl && wl.site_url) || "https://forever.warcraftlogs.com")}" spellcheck="false"></label></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn" id="wlGuildSave">Save guild</button></div>
+      <h3 style="font-size:15px;margin:18px 0 6px">Warcraft Logs API keys</h3>
+      <p class="help">${wl && wl.configured ? `<span class="mfa-on">✓ CONNECTED</span> Client ${esc(wl.client_id_hint || "")}${wl.last_error ? ` — <b>last error:</b> ${esc(wl.last_error)}` : ""}`
+        : `Not set up yet${S.mode === "demo" ? " (demo mode)" : ""}. Sign in at <a href="https://www.warcraftlogs.com/api/clients/" target="_blank" rel="noopener">warcraftlogs.com/api/clients</a> → Create Client (any name; redirect URL <code>https://somebodypulled.gg</code>; leave "Public client" unticked), then paste its Client ID and Client Secret here.`}
+        The secret is stored where no browser can read it. Only a Super Admin can change it.</p>
+      <div class="fgrid"><label class="field w3"><span>Client ID</span><input class="inp" id="wlId" autocomplete="off" spellcheck="false"></label>
+        <label class="field w3"><span>Client Secret</span><input class="inp" id="wlSecret" type="password" autocomplete="new-password" spellcheck="false"></label></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px">${wl && wl.configured ? '<button class="btn danger" id="wlClear">Remove keys</button>' : ""}<button class="btn" id="wlSave"${ACC.is_super ? "" : " disabled title=\"Super Admin only\""}>Save API keys</button></div></div>
     <div class="panelbox"><h2>Applications → Discord</h2><p class="help">Paste a Discord webhook URL and every new application is posted to that channel. In Discord: channel settings → Integrations → Webhooks → New Webhook → Copy URL. Kept private — only people with Settings access can see it.</p>
       <label class="field"><span>Discord webhook URL</span><input class="inp" id="hook" type="url" value="${esc(hook)}" placeholder="https://discord.com/api/webhooks/…"></label>
       <div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn" id="saveHook">Save webhook</button></div></div>
@@ -831,6 +847,16 @@ async function pgSettings() {
   bc && bc.addEventListener("click", async () => {
     if (!bc.dataset.armed) { bc.dataset.armed = 1; bc.textContent = "Click again to remove"; return; }
     try { await S.setBlizzardKeys("", ""); toast("Keys removed — character lookups are off"); pgSettings(); } catch (e) { toast(e.message, 5000); } });
+  $("#wlGuildSave").addEventListener("click", async () => {
+    try { await S.setWclGuild($("#wlGuild").value.trim(), $("#wlSite").value.trim()); toast("Warcraft Logs guild saved"); pgSettings(); } catch (e) { toast(e.message, 5000); } });
+  $("#wlSave").addEventListener("click", async () => {
+    const id = $("#wlId").value.trim(), sec = $("#wlSecret").value.trim();
+    if (!id || !sec) return toast("Paste both the Client ID and the Client Secret", 4000);
+    try { await S.setWclKeys(id, sec); $("#wlSecret").value = ""; toast("Warcraft Logs keys saved"); pgSettings(); } catch (e) { toast(e.message, 5000); } });
+  const wc = $("#wlClear");
+  wc && wc.addEventListener("click", async () => {
+    if (!wc.dataset.armed) { wc.dataset.armed = 1; wc.textContent = "Click again to remove"; return; }
+    try { await S.setWclKeys("", ""); toast("Keys removed — parses are off"); pgSettings(); } catch (e) { toast(e.message, 5000); } });
   $("#saveHook").addEventListener("click", async () => {
     const v = $("#hook").value.trim();
     if (v && !/^https:\/\/(discord|discordapp)\.com\/api\/webhooks\//.test(v)) return toast("That isn't a Discord webhook URL", 4000);

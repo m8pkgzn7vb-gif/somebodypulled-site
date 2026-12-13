@@ -1,0 +1,35 @@
+PRE|Head|Lionheart Helm|12640|Blacksmithing
+PRE|Head|Stalwart Helm|250599|Blacksmithing
+PRE|Neck|Nacreous Shell Necklace|22403|Cannon Master Willey (Stratholme)
+PRE|Neck|Mark of Fordring|15411|In Dreams quest
+PRE|Neck|Amulet of the Darkmoon|19491|Darkmoon Faire 1200 tickets
+PRE|Shoulders|Soulforge Spaulders|226969|Tier 0.5 quest
+PRE|Back|Arcanoweave Cloak|272411|Pix Xizzix (Stranglethorn Vale)
+PRE|Back|Howler's Furs|272414|Pix Xizzix (Stranglethorn Vale)
+PRE|Chest|Timbermaw Tunic|252484|Leatherworking
+PRE|Chest|Soulforge Breastplate|226973|Tier 0.5 quest
+PRE|Chest|Dawn Armor|252483|Leatherworking
+PRE|Wrist|Soulforge Bracers|226970|Tier 0.5 quest
+PRE|Hands|Soulforge Gauntlets|226975|Tier 0.5 quest
+PRE|Hands|Theramore Gauntlets|271940|Theramore Expeditionary Force (Exalted)
+PRE|Hands|Heartflame Gauntlets|280028|Cinder or Vitrix
+PRE|Waist|Soulforge Belt|226971|Tier 0.5 quest
+PRE|Waist|Vindicator's Belt|272404|Pix Xizzix (Stranglethorn Vale)
+PRE|Legs|Pristine Scorpid Leggings|252606|Leatherworking
+PRE|Legs|Ironfeather Leggings|252486|Leatherworking
+PRE|Feet|Soulforge Warboots|226974|Tier 0.5 quest
+PRE|Feet|Furbolg Berserker's Boots|287033|Blackmaw Hold
+PRE|Ring|Don Julio's Band|19325|Stormpike Guard / Frostwolf Clan (Exalted)
+PRE|Ring|Channeler's Ring|272406|Pix Xizzix (Stranglethorn Vale)
+PRE|Trinket|Heart of Wyrmthalak|22321|Overlord Wyrmthalak (Blackrock Spire)
+PRE|Trinket|Blackhand's Breadth|13965|For The Horde! quest
+PRE|Trinket|Weakness Analyzer|272438|Pix Xizzix (Stranglethorn Vale)
+PRE|Trinket|Hand of Justice|11815|Emperor Dagran Thaurissan (Blackrock Depths)
+PRE|Two-Hand|Destiny|647|World drop (BoE)
+PRE|Two-Hand|Stoneslayer|9418|Archaedas (Uldaman)
+PRE|Two-Hand|Blackblade of Shahram|12592|General Drakkisath (Blackrock Spire)
+PRE|Relic|Libram of Fervor|23203|World drop (BoE)
+BUDGET|Head|Mask of the Unforgiven|13404|The Unforgiven (Stratholme)
+BUDGET|Head|Helm of the Executioner|22411|Baron Rivendare (Stratholme)
+BUDGET|Waist|Omokk's Girth Restrainer|13959|Warlord's Command quest
+BUDGET|Relic|Libram of Law|272435|Pix Xizzix (Stranglethorn Vale)

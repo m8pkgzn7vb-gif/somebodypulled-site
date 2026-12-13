@@ -1,0 +1,42 @@
+PRE|Head|Living Crown|252561|Leatherworking
+PRE|Head|Crown of The Five Thunders|227013|Tier 0.5 quest
+PRE|Head|Mooncloth Circlet|14140|Tailoring
+PRE|Shoulders|Premier Linkmail Pauldrons|274222|PvP vendor
+PRE|Shoulders|Mantle of the Scarlet Crusade|22405|Cannon Master Willey (Stratholme)
+PRE|Shoulders|Mantle of The Five Thunders|227011|Tier 0.5 quest
+PRE|Back|Hide of the Wild|18510|Leatherworking
+PRE|Back|Drape of Recovery|272413|Pix Xizzix (Stranglethorn Vale)
+PRE|Back|Cloak of the Cosmos|18389|Immol'thar (Dire Maul)
+PRE|Chest|Robes of the Exalted|13346|Baron Rivendare (Stratholme)
+PRE|Chest|Tunic of The Five Thunders|227016|Tier 0.5 quest
+PRE|Chest|Embrace of the Wind Serpent|12462|Shade of Hakkar (Sunken Temple)
+PRE|Wrist|Loomguard Armbraces|13969|Kirtonos the Herald (Scholomance)
+PRE|Wrist|Bracers of The Five Thunders|227009|Tier 0.5 quest
+PRE|Wrist|Bracers of Prosperity|18525|King Gordok (Dire Maul)
+PRE|Hands|Hands of the Exalted Herald|12554|Princess Moira Bronzebeard (Blackrock Depths)
+PRE|Hands|Grasp of The Five Thunders|227014|Tier 0.5 quest
+PRE|Hands|Skyfury Gauntlets|20133|The Darkreaver Menace quest
+PRE|Waist|Sash of Mercy|14553|World drop
+PRE|Waist|Sash of The Five Thunders|227010|Tier 0.5 quest
+PRE|Waist|Eyestalk Cord|18391|Immol'thar (Dire Maul)
+PRE|Legs|Padre's Trousers|18386|Illyanna Ravenoak (Dire Maul)
+PRE|Legs|Leggings of The Five Thunders|227012|Tier 0.5 quest
+PRE|Legs|Tanglemoss Leggings|18390|Tendris Warpwood (Dire Maul)
+PRE|Feet|Premier Linkmail Walkers|274217|PvP vendor
+PRE|Feet|Greaves of The Five Thunders|227015|Tier 0.5 quest
+PRE|Feet|Boots of the Full Moon|18507|Captain Kromcrush (Dire Maul)
+PRE|Neck|Animated Chain Necklace|18723|Ramstein the Gorger (Stratholme)
+PRE|Neck|Heart of the Fiend|13960|Kirtonos the Herald (Scholomance)
+PRE|Ring|Fordring's Seal|16058|In Dreams quest
+PRE|Ring|Band of Mending|22334|Stratholme
+PRE|Ring|Blessed Band of Light|272407|Pix Xizzix (Stranglethorn Vale)
+PRE|Trinket|Serenity Field|272439|Pix Xizzix (Stranglethorn Vale)
+PRE|Trinket|Second Wind|11819|Golem Lord Argelmach (Blackrock Depths)
+PRE|Trinket|Burst of Knowledge|11832|Ambassador Flamelash (Blackrock Depths)
+PRE|Main Hand|Gift of the Elven Magi|13360|Stratholme
+PRE|Main Hand|Lorespinner|18491|Dire Maul quest
+PRE|Off Hand|Lei of the Lifegiver|19312|Alterac Valley (Exalted)
+PRE|Off Hand|Penelope's Rose|15805|Scholomance quest
+PRE|Relic|Polished Driftwood Icon|249398|Enchanting
+PRE|Relic|Totem of Sustaining|23200|Scholomance
+PRE|Relic|Tidal Totem|272431|Pix Xizzix (Stranglethorn Vale)

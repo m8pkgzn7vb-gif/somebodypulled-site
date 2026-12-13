@@ -1,0 +1,44 @@
+PRE|Head|Virtuous Crown|226947|Tier 0.5 quest
+PRE|Head|Mooncloth Circlet|14140|Tailoring
+PRE|Head|Devout Crown|16693|Darkmaster Gandling (Scholomance)
+PRE|Shoulders|Virtuous Mantle|226951|Tier 0.5 quest
+PRE|Shoulders|Mantle of the Scarlet Crusade|22405|Cannon Master Willey (Stratholme)
+PRE|Shoulders|Mantle of Lost Hope|22234|Lord Roccor (Blackrock Depths)
+PRE|Back|Hide of the Wild|18510|Leatherworking
+PRE|Back|Soulwoven Drape|276072|Vectus (Scholomance)
+BUDGET|Back|Drape of Recovery|272413|Pix Xizzix (Stranglethorn Vale)
+PRE|Chest|Truefaith Vestments|14154|Tailoring
+PRE|Chest|Virtuous Robe|226945|Tier 0.5 quest
+BUDGET|Chest|Robes of the Exalted|13346|Baron Rivendare (Stratholme)
+PRE|Wrist|Virtuous Bracers|226949|Tier 0.5 quest
+PRE|Wrist|Wyrmthalak's Shackles|13958|Warlord's Command quest
+PRE|Wrist|Earthenweave Cuffs|254131|Tailoring
+PRE|Hands|Virtuous Mitts|226950|Tier 0.5 quest
+PRE|Hands|Desert Bloom Gloves|20717|Silithus quest
+PRE|Hands|Hands of the Exalted Herald|12554|Princess Moira Bronzebeard (Blackrock Depths)
+PRE|Waist|Penitent's Cinch|272394|Pix Xizzix (Stranglethorn Vale)
+PRE|Waist|Virtuous Belt|226948|Tier 0.5 quest
+PRE|Waist|Whipvine Cord|18327|Alzzin the Wildshaper (Dire Maul)
+PRE|Legs|Virtuous Skirt|226946|Tier 0.5 quest
+PRE|Legs|Senior Designer's Pantaloons|11841|Fineous Darkvire (Blackrock Depths)
+PRE|Legs|Padre's Trousers|18386|Illyanna Ravenoak (Dire Maul)
+PRE|Feet|Virtuous Sandals|226952|Tier 0.5 quest
+PRE|Feet|Ogreseer Tower Boots|13282|Spirestone Lord Magus (Blackrock Spire)
+PRE|Feet|Boots of the Full Moon|18507|Captain Kromcrush (Dire Maul)
+PRE|Neck|Jeweled Amulet of Cainwyn|1443|World drop
+PRE|Neck|Animated Chain Necklace|18723|Ramstein the Gorger (Stratholme)
+PRE|Neck|Orb of the Darkmoon|19426|Darkmoon Faire 1200 tickets
+PRE|Ring|Blessed Band of Light|272407|Pix Xizzix (Stranglethorn Vale)
+PRE|Ring|Fordring's Seal|16058|In Dreams quest
+PRE|Ring|Rosewine Circle|13178|Urok Doomhowl (Blackrock Spire)
+PRE|Trinket|Royal Seal of Eldre'Thalas|18469|Dire Maul quest
+PRE|Trinket|Serenity Field|272439|Pix Xizzix (Stranglethorn Vale)
+PRE|Trinket|Darkmoon Card: Blue Dragon|19288|Darkmoon Beast Deck
+PRE|Main Hand|Gift of the Elven Magi|13360|Balnazzar (Stratholme)
+PRE|Main Hand|Lorespinner|18491|Dire Maul quest
+PRE|Two-Hand|Staff of Metanoia|22394|Jandice Barov (Scholomance)
+PRE|Two-Hand|Redemption|22406|Cannon Master Willey (Stratholme)
+PRE|Off Hand|Penelope's Rose|15805|Scholomance quest
+PRE|Off Hand|Lei of the Lifegiver|19312|Stormpike Guard / Frostwolf Clan (Exalted)
+PRE|Ranged|Wand of Eternal Light|22254|Secret Safe (Blackrock Depths)
+PRE|Ranged|Oblivion's Touch|18761|Death Knight Darkreaver (Scholomance)

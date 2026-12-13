@@ -1,0 +1,43 @@
+PRE|Head|Darkmantle Cap|226829|Tier 0.5 quest
+PRE|Head|Mask of the Unforgiven|13404|The Unforgiven (Stratholme)
+PRE|Head|Eye of Rend|12587|Warchief Rend Blackhand (Blackrock Spire)
+PRE|Neck|Mark of Fordring|15411|In Dreams quest
+PRE|Neck|Beads of Ogre Might|22150|Falrin's Vendetta quest
+PRE|Neck|Pendant of Celerity|22340|Lord Valthalak (Blackrock Spire)
+PRE|Shoulders|Darkmantle Spaulders|22008|Tier 0.5 quest
+PRE|Shoulders|Truestrike Shoulders|12927|Pyroguard Emberseer (Blackrock Spire)
+PRE|Back|Howler's Furs|272414|Pix Xizzix (Stranglethorn Vale)
+PRE|Back|Cape of the Black Baron|13340|Baron Rivendare (Stratholme)
+PRE|Back|Blackveil Cape|11626|High Interrogator Gerstahn (Blackrock Depths)
+PRE|Chest|Dawn Armor|252483|Leatherworking
+PRE|Chest|Timbermaw Tunic|252484|Leatherworking
+PRE|Chest|Darkmantle Tunic|226825|Tier 0.5 quest
+PRE|Wrist|Bracers of the Eclipse|18375|Prince Tortheldrin (Dire Maul)
+PRE|Wrist|Darkmantle Bracers|226830|Tier 0.5 quest
+PRE|Wrist|Deepfury Bracers|13120|World drop
+PRE|Hands|Devilsaur Gauntlets|15063|Leatherworking
+PRE|Hands|Darkmantle Grips|226828|Tier 0.5 quest
+PRE|Hands|Stormshroud Gloves|21278|Leatherworking
+PRE|Waist|Assassin's Waistguard|272395|Pix Xizzix (Stranglethorn Vale)
+PRE|Waist|Highlander's Leather Girdle|20045|League of Arathor / Defilers (Honored)
+PRE|Waist|Darkmantle Belt|22002|Tier 0.5 quest
+PRE|Legs|Devilsaur Leggings|15062|Leatherworking
+PRE|Legs|Darkmantle Pants|226827|Tier 0.5 quest
+PRE|Legs|Stormshroud Pants|15057|Leatherworking
+PRE|Feet|Darkmantle Footpads|226831|Tier 0.5 quest
+PRE|Feet|Swiftwalker Boots|12553|Princess Moira Bronzebeard (Blackrock Depths)
+PRE|Feet|Shadowcraft Boots|16711|Rattlegore (Scholomance)
+PRE|Ring|Don Julio's Band|19325|Stormpike Guard / Frostwolf Clan (Exalted)
+PRE|Ring|Cutthroat's Signet|272408|Pix Xizzix (Stranglethorn Vale)
+PRE|Ring|Blackstone Ring|17713|Princess Theradras (Maraudon)
+PRE|Trinket|Heart of Wyrmthalak|22321|Overlord Wyrmthalak (Blackrock Spire)
+PRE|Trinket|Highborne Research Tablet|260205|Azshara quest
+PRE|Trinket|Hand of Justice|11815|Emperor Dagran Thaurissan (Blackrock Depths)
+PRE|Main Hand|Teebu's Blazing Longsword|1728|World drop
+PRE|Main Hand|Persuader|22384|Blacksmithing
+PRE|Main Hand|Ironfoe|11684|Emperor Dagran Thaurissan (Blackrock Depths)
+PRE|Off Hand|Flurry Axe|871|World drop
+PRE|Off Hand|Felstriker|12590|Warchief Rend Blackhand (Blackrock Spire)
+PRE|Off Hand|Bonescraper|13368|Baron Rivendare (Stratholme)
+PRE|Ranged|Satyr's Bow|18323|Zevrim Thornhoof (Dire Maul)
+PRE|Ranged|Blackcrow|12651|Shadow Hunter Vosh'gajin (Blackrock Spire)

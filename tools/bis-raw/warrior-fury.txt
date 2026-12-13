@@ -1,0 +1,45 @@
+PRE|Head|Lionheart Helm|12640|Blacksmithing
+PRE|Head|Eye of Rend|12587|Warchief Rend Blackhand (Blackrock Spire)
+PRE|Head|Fury Visor|20521|Voodoo Feathers quest
+PRE|Shoulders|Dark Warder's Pauldrons|22241|Warder Stilgiss (Blackrock Depths)
+PRE|Shoulders|Truestrike Shoulders|12927|Pyroguard Emberseer (Blackrock Spire)
+PRE|Shoulders|Death's Clutch|14503|Ras Frostwhisper (Scholomance)
+PRE|Back|Howler's Furs|272414|Pix Xizzix (Stranglethorn Vale)
+PRE|Back|Cape of the Black Baron|13340|Baron Rivendare (Stratholme)
+PRE|Chest|Timbermaw Tunic|252484|Leatherworking
+PRE|Chest|Dawn Armor|252483|Leatherworking
+PRE|Chest|Savage Gladiator Chain|11726|Gorosh the Dervish (Blackrock Depths)
+PRE|Wrist|Battleborn Armbraces|12936|Warchief Rend Blackhand (Blackrock Spire)
+PRE|Wrist|Berserker Bracers|19578|Warsong Outriders
+PRE|Wrist|Vambraces of the Sadist|13400|Timmy the Cruel (Stratholme)
+PRE|Hands|Raider Gauntlets|272095|Darkspear Raiders vendor
+PRE|Hands|Devilsaur Gauntlets|15063|Leatherworking
+PRE|Hands|Gauntlets of Heroism|226861|Tier 0.5 quest
+PRE|Waist|Valiant's Waistguard|272403|Pix Xizzix (Stranglethorn Vale)
+PRE|Waist|Omokk's Girth Restrainer|13959|Blackrock Spire quest
+PRE|Legs|Devilsaur Leggings|15062|Leatherworking
+PRE|Legs|Handcrafted Mastersmith Leggings|13498|Goraluk Anvilcrack (Blackrock Spire)
+PRE|Feet|Furbolg Berserker's Boots|287033|Blackmaw Hold
+PRE|Feet|Battleboots of Heroism|226857|Tier 0.5 quest
+PRE|Feet|Battlechaser's Greaves|12555|Blackrock Depths
+PRE|Neck|Mark of Fordring|15411|In Dreams quest
+PRE|Neck|Amulet of the Darkmoon|19491|Darkmoon Faire 1200 tickets
+PRE|Neck|Beads of Ogre Might|22150|Falrin's Vendetta quest
+PRE|Ring|Cutthroat's Signet|272408|Pix Xizzix (Stranglethorn Vale)
+PRE|Ring|Don Julio's Band|19325|Stormpike Guard / Frostwolf Clan (Exalted)
+PRE|Ring|Painweaver Band|13098|General Drakkisath (Blackrock Spire)
+PRE|Trinket|Blackhand's Breadth|13965|Blackrock Spire quest
+PRE|Trinket|Heart of Wyrmthalak|22321|Overlord Wyrmthalak (Blackrock Spire)
+PRE|Trinket|Seal of the Dawn|13209|The Active Agent quest
+PRE|Main Hand|Persuader|22384|Blacksmithing
+PRE|Main Hand|Ironfoe|11684|Emperor Dagran Thaurissan (Blackrock Depths)
+PRE|Main Hand|Dal'Rend's Sacred Charge|12940|Warchief Rend Blackhand (Blackrock Spire)
+PRE|Off Hand|Persuader|22384|Blacksmithing
+PRE|Off Hand|Flurry Axe|871|World drop
+PRE|Off Hand|Stormstrike Hammer|19104|Alterac Valley (Revered)
+PRE|Two-Hand|Destiny|647|World drop
+PRE|Two-Hand|Blackblade of Shahram|12592|General Drakkisath (Blackrock Spire)
+PRE|Two-Hand|The Unstoppable Force|19323|Alterac Valley (Exalted)
+PRE|Ranged|Bloodseeker|19107|Alterac Valley quest
+PRE|Ranged|Blackcrow|12651|Shadow Hunter Vosh'gajin (Blackrock Spire)
+PRE|Ranged|Satyr's Bow|18323|Zevrim Thornhoof (Dire Maul)

@@ -95,7 +95,7 @@ body.admin main{max-width:none;padding:0}
 /* forms */
 .fgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:0 14px}
 .fgrid .field{grid-column:span 6}
-.fgrid .w1{grid-column:span 1}.fgrid .w2{grid-column:span 2}.fgrid .w3{grid-column:span 3}
+.fgrid .w1{grid-column:span 1}.fgrid .w2{grid-column:span 2}.fgrid .w3{grid-column:span 3}.fgrid .w4{grid-column:span 4}
 .panelbox{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:20px 22px;margin-bottom:18px}
 .panelbox>h2{font-size:17px;margin:0 0 4px;color:var(--gold-hi)}
 .panelbox>p.help{margin:0 0 14px;color:var(--muted);font-style:italic;font-size:16px}
@@ -176,7 +176,7 @@ body.admin main{max-width:none;padding:0}
   .mobile-nav select{width:100%}
   .page{padding:18px 14px}
   .topline{padding:10px 14px}
-  .fgrid .w1,.fgrid .w2,.fgrid .w3{grid-column:span 6}
+  .fgrid .w1,.fgrid .w2,.fgrid .w3,.fgrid .w4{grid-column:span 6}
   .li .fgrid{padding-right:0;padding-top:22px}
   .tbl thead{display:none}
   .tbl tr{display:block;border-bottom:1px solid var(--line);padding:8px 0}

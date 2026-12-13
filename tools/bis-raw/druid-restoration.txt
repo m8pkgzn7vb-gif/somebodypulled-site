@@ -1,0 +1,34 @@
+P1|Head|Grovekeeper Cover|280977|Raid
+P1|Neck|Animated Chain Necklace|18723|Ramstein the Gorger (Stratholme)
+P1|Shoulders|Grovekeeper Pauldrons|280976|Raid
+P1|Back|Shroud of Vitality|278317|Elder Minderel (Hyjal Summit)
+P1|Chest|Grovekeeper Chestguard|280974|Raid
+P1|Wrist|Shackles of Lost Sisters|278505|Kathris (Hyjal Summit)
+P1|Hands|Grovekeeper Handguards|280965|Raid
+P1|Waist|Belt of Restorative Gales|278272|Sylvestris Dusksong (Hyjal Summit)
+P1|Legs|Grovekeeper Legguards|280971|Raid
+P1|Feet|Footpads of the Sisterhood|278522|Raid
+P1|Ring|Astraea's Promise|278498|Raid
+P1|Ring|Warden's Signet of Resolve|275983|The Watchers (Exalted)
+P1|Trinket|Serenity Field|272439|Pix Xizzix (Stranglethorn Vale)
+P1|Trinket|Darkmoon Card: Blue Dragon|19288|Darkmoon Beast Deck
+P1|Main Hand|Fang of the Forlorn|278223|Raid
+P1|Off Hand|Premier Grand Marshal's Tome of Restoration|278157|PvP vendor
+P1|Relic|Idol of Swiftness|279250|Enchanting
+PRE|Head|Feralheart Headdress|226786|Tier 0.5 quest
+PRE|Neck|Animated Chain Necklace|18723|Ramstein the Gorger (Stratholme)
+PRE|Shoulders|Feralheart Mantle|226785|Tier 0.5 quest
+PRE|Back|Hide of the Wild|18510|Leatherworking
+PRE|Chest|Feralheart Embrace|226783|Tier 0.5 quest
+PRE|Wrist|Feralheart Bindings|226782|Tier 0.5 quest
+PRE|Hands|Feralheart Gauntlets|226784|Tier 0.5 quest
+PRE|Waist|Feralheart Cord|226780|Tier 0.5 quest
+PRE|Legs|Feralheart Pants|226787|Tier 0.5 quest
+PRE|Feet|Feralheart Sandals|226781|Tier 0.5 quest
+PRE|Ring|Band of Mending|22334|Stratholme
+PRE|Ring|Blessed Band of Light|272407|Pix Xizzix (Stranglethorn Vale)
+PRE|Trinket|Serenity Field|272439|Pix Xizzix (Stranglethorn Vale)
+PRE|Trinket|Darkmoon Card: Blue Dragon|19288|Darkmoon Beast Deck
+PRE|Main Hand|Gift of the Elven Magi|13360|Stratholme
+PRE|Off Hand|Lei of the Lifegiver|19312|Stormpike Guard (Exalted)
+PRE|Relic|Idol of Synthesis|272429|Pix Xizzix (Stranglethorn Vale)

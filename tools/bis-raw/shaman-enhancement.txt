@@ -1,0 +1,37 @@
+PRE|Head|Face of The Five Thunders|227021|Tier 0.5 quest
+PRE|Head|Black Dragonscale Helm|252605|Leatherworking
+PRE|Head|Skyfury Helm|20134|The Darkreaver Menace quest
+PRE|Shoulders|Pauldrons of The Five Thunders|227003|Tier 0.5 quest
+PRE|Shoulders|Death's Clutch|14503|Ras Frostwhisper (Scholomance)
+PRE|Back|Arcanoweave Cloak|272411|Pix Xizzix (Stranglethorn Vale)
+PRE|Back|Howler's Furs|272414|Pix Xizzix (Stranglethorn Vale)
+PRE|Back|Cape of the Black Baron|13340|Baron Rivendare (Stratholme)
+PRE|Chest|Chain of The Five Thunders|227024|Tier 0.5 quest
+PRE|Chest|Timbermaw Tunic|252484|Leatherworking
+PRE|Wrist|Bands of The Five Thunders|227017|Tier 0.5 quest
+PRE|Wrist|Blackmist Armguards|12966|The Beast (Blackrock Spire)
+PRE|Hands|Gauntlets of The Five Thunders|227006|Tier 0.5 quest
+PRE|Hands|Bloodmail Gauntlets|14615|Scholomance
+PRE|Hands|Skyfury Gauntlets|20133|The Darkreaver Menace quest
+PRE|Waist|Girdle of The Five Thunders|227018|Tier 0.5 quest
+PRE|Waist|Windseeker's Belt|272410|Pix Xizzix (Stranglethorn Vale)
+PRE|Legs|Ironfeather Leggings|252486|Leatherworking
+PRE|Legs|Pristine Scorpid Leggings|252606|Leatherworking
+PRE|Legs|Bloodmail Legguards|14612|Scholomance
+PRE|Feet|Bloodmail Boots|14616|Scholomance
+PRE|Feet|Treads of The Five Thunders|227023|Tier 0.5 quest
+PRE|Neck|Nacreous Shell Necklace|22403|Cannon Master Willey (Stratholme)
+PRE|Neck|Beads of Ogre Might|22150|Falrin's Vendetta quest
+PRE|Neck|Mark of Fordring|15411|In Dreams quest
+PRE|Ring|Don Julio's Band|19325|Stormpike Guard / Frostwolf Clan (Exalted)
+PRE|Ring|Channeler's Ring|272406|Pix Xizzix (Stranglethorn Vale)
+PRE|Ring|Blackstone Ring|17713|Princess Theradras (Maraudon)
+PRE|Trinket|Blackhand's Breadth|13965|Blackrock Spire quest
+PRE|Trinket|Heart of Wyrmthalak|22321|Overlord Wyrmthalak (Blackrock Spire)
+PRE|Trinket|Hand of Justice|11815|Emperor Dagran Thaurissan (Blackrock Depths)
+PRE|Two-Hand|The Unstoppable Force|19323|Alterac Valley (Exalted)
+PRE|Two-Hand|Brain Hacker|1263|World drop
+PRE|Two-Hand|Flameslash Crescent|280056|Impaan the Imprisoner (Blackmaw Hold)
+PRE|Relic|Totem of the Maelstrom|272432|Pix Xizzix (Stranglethorn Vale)
+PRE|Relic|Totem of the Storm|23199|World drop
+PRE|Relic|Totem of Rage|22395|Magmus (Blackrock Depths)

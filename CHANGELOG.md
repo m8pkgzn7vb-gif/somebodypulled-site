@@ -6,6 +6,12 @@ Every change to [somebodypulled.gg](https://somebodypulled.gg), newest first. Ti
 today's section: time · area · what changed · commit. Database changes also say whether `supabase/schema.sql`
 needs to be re-run in Supabase.
 
+## 2026-12-13
+
+| Time | Area | Change | Commit |
+| --- | --- | --- | --- |
+| 2:51 PM | Parses | New members-only **Parses** page (parses.html, plus a "Parses" tab in the top menu that only shows for approved members). Raid reports from Warcraft Logs with damage, healing, deaths and parse percentiles per boss; an in-game style character window for every linked character, with WoW tooltips on hover, an upgrade path per slot (next upgrade → BiS, with + / − stat differences), enchant checks, Wowhead links and an upgrade checklist; and the Raid Logger's pulls and loot. BiS lists for 26 specs (from Wowhead's WoW Forever guides) are seeded and raid officers can edit them on the page. Admin → Settings gets a Warcraft Logs section (guild page + API keys). **Re-run `supabase/schema.sql` in Supabase.** | — |
+
 ## 2026-12-09
 
 | Time | Area | Change | Commit |

@@ -1,0 +1,42 @@
+P1|Head|Spiritcaller Headdress|280963|Raid
+PRE|Head|Spellweaver's Turban|22267|General Drakkisath (Blackrock Spire)
+PRE|Head|Coif of The Five Thunders|227002|Tier 0.5 quest
+P1|Shoulders|Skyhowl Spaulder|278959|Raid
+PRE|Shoulders|Mantle of the Timbermaw|19050|Tailoring
+PRE|Shoulders|Pauldrons of The Five Thunders|227003|Tier 0.5 quest
+P1|Back|Astral Veil|278539|Vaelorian (Hyjal Summit)
+PRE|Back|Arcanoweave Cloak|272411|Pix Xizzix (Stranglethorn Vale)
+PRE|Chest|Robes of Dark Summons|280057|Impaan the Imprisoner (Blackmaw Hold)
+PRE|Chest|Vest of The Five Thunders|227004|Tier 0.5 quest
+P1|Wrist|Dreamsap Wristguards|278542|Elder Minderel (Hyjal Summit)
+PRE|Wrist|Dryad's Wrist Bindings|19595|Warsong Outriders (Exalted)
+PRE|Wrist|Bindings of The Five Thunders|227001|Tier 0.5 quest
+P1|Hands|Spiritcaller Gloves|280958|Raid
+PRE|Hands|Skyfury Gauntlets|20133|The Darkreaver Menace quest
+PRE|Hands|Gauntlets of The Five Thunders|227006|Tier 0.5 quest
+P1|Waist|Waistband of Ala'ro|278320|Raid
+PRE|Waist|Belt of the Archmage|18405|Tailoring
+PRE|Waist|Cord of The Five Thunders|227008|Tier 0.5 quest
+PRE|Legs|Ironfeather Leggings|252486|Leatherworking
+PRE|Legs|Kilt of The Five Thunders|227005|Tier 0.5 quest
+P1|Feet|Phasewalkers|278301|Raid
+PRE|Feet|Greaves of Withering Despair|22240|High Interrogator Gerstahn (Blackrock Depths)
+PRE|Feet|Slippers of The Five Thunders|227007|Tier 0.5 quest
+P1|Neck|King's Covenant|278495|Raid
+PRE|Neck|Nacreous Shell Necklace|22403|Cannon Master Willey (Stratholme)
+P1|Ring|Band of the Bound Wyrm|278395|Raid
+P1|Ring|Warden's Signet of Brilliance|275982|The Watchers (Exalted)
+PRE|Ring|Rune Band of Wizardry|22339|Lord Valthalak (Blackrock Spire)
+PRE|Ring|Channeler's Ring|272406|Pix Xizzix (Stranglethorn Vale)
+P1|Trinket|Prism of Duality|278304|Anara Chillwind (Hyjal Summit)
+PRE|Trinket|Weakness Analyzer|272438|Pix Xizzix (Stranglethorn Vale)
+PRE|Trinket|Royal Seal of Eldre'Thalas|18471|Dire Maul quest
+P1|Main Hand|Premier High Warlord's Spellblade|272683|PvP vendor
+PRE|Main Hand|Witchblade|13964|Darkmaster Gandling (Scholomance)
+PRE|Two-Hand|Headmaster's Charge|13937|Darkmaster Gandling (Scholomance)
+P1|Off Hand|Crystalline Rampart|278658|Raid
+PRE|Off Hand|Therazane's Touch|19315|Alterac Valley (Exalted)
+PRE|Off Hand|Obsidian Bauble|18316|Pusillin (Dire Maul)
+PRE|Relic|Totem of the Storm|23199|World drop
+PRE|Relic|Totem of Thunder|228176|Enchanting
+PRE|Relic|Burning Totem|272433|Pix Xizzix (Stranglethorn Vale)
