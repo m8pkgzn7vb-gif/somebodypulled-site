@@ -66,12 +66,12 @@
     [/damage done by fire spells and effects by up to (\d+)/i, "FIRE_DAMAGE"], [/damage done by frost spells and effects by up to (\d+)/i, "FROST_DAMAGE"],
     [/damage done by shadow spells and effects by up to (\d+)/i, "SHADOW_DAMAGE"], [/damage done by arcane spells and effects by up to (\d+)/i, "ARCANE_DAMAGE"],
     [/damage done by nature spells and effects by up to (\d+)/i, "NATURE_DAMAGE"], [/damage done by holy spells and effects by up to (\d+)/i, "HOLY_DAMAGE"],
-    [/critical strike with spells by (\d+)%/i, "SPELL_CRIT"], [/chance to hit with spells by (\d+)%/i, "SPELL_HIT"],
-    [/critical strike by (\d+)%/i, "CRIT"], [/chance to hit by (\d+)%/i, "HIT"],
+    [/critical strike with spells by (\d+(?:\.\d+)?)%/i, "SPELL_CRIT"], [/chance to hit with spells by (\d+(?:\.\d+)?)%/i, "SPELL_HIT"],
+    [/critical strike by (\d+(?:\.\d+)?)%/i, "CRIT"], [/chance to hit by (\d+(?:\.\d+)?)%/i, "HIT"],
     [/\+(\d+) ranged attack power/i, "RANGED_ATTACK_POWER"], [/\+(\d+) attack power/i, "ATTACK_POWER"],
     [/restores (\d+) mana per 5 sec/i, "MP5"], [/restores (\d+) health per 5 sec/i, "HP5"],
-    [/increased defense \+(\d+)/i, "DEFENSE"], [/dodge an attack by (\d+)%/i, "DODGE"], [/parry an attack by (\d+)%/i, "PARRY"],
-    [/block attacks with a shield by (\d+)%/i, "BLOCK"], [/block value of your shield by (\d+)/i, "BLOCK_VALUE"],
+    [/increased defense \+(\d+)/i, "DEFENSE"], [/dodge an attack by (\d+(?:\.\d+)?)%/i, "DODGE"], [/parry an attack by (\d+(?:\.\d+)?)%/i, "PARRY"],
+    [/block attacks with a shield by (\d+(?:\.\d+)?)%/i, "BLOCK"], [/block value of your shield by (\d+)/i, "BLOCK_VALUE"],
     [/reduces .*target'?s? .*resistances by (\d+)/i, "SPELL_PEN"],
   ];
   function statsOf(it) {
@@ -96,6 +96,8 @@
     rows.sort((x, y) => (y.key - x.key) || (key.indexOf(x.k) - key.indexOf(y.k)) || Math.abs(y.d) - Math.abs(x.d));
     return rows;
   }
+  // compare like with like: when the guide data (Wowhead) has the equipped item too, use it for both sides
+  const statBase = it => { const w = it && ITEMS.get(it.id); return w && !w.missing && w.stats ? w : it; };
   const diffHTML = rows => rows.length ? `<ul class="diff">${rows.map(r => `<li class="${r.d > 0 ? "up" : "down"}${r.key ? " key" : ""}">${r.d > 0 ? "+" : ""}${r.d} ${esc(statName(r.k))}</li>`).join("")}</ul>` : `<p class="muted small">No stat difference.</p>`;
 
   /* ---------------- WoW-style tooltip ---------------- */
@@ -389,7 +391,7 @@
         <small>${esc(label || TIER_NAME[r.tier])}${r.rank > 1 ? " · option " + r.rank : ""}</small>
         ${itemLink(r.item_id, r.name, it && it.quality)}${it && it.level ? ` <span class="muted small">ilvl ${it.level}</span>` : ""}
         <div class="muted small">${esc(r.source || "")} · <a href="${WH(r.item_id)}" target="_blank" rel="noopener">Wowhead ↗</a></div></div></div>
-      ${it ? diffHTML(diffRows(cur, it, G.role)) : `<p class="muted small">Loading stats…</p>`}</div>`;
+      ${it ? diffHTML(diffRows(statBase(cur), it, G.role)) : `<p class="muted small">Loading stats…</p>`}</div>`;
   }
   function drawPanel() {
     const box = $("#slotPanel"), at = G.sel;
