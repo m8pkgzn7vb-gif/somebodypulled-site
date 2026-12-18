@@ -10,7 +10,7 @@
   const WH = id => `https://www.wowhead.com/forever/item=${encodeURIComponent(id)}`;
   const WH_SEARCH = q => `https://www.wowhead.com/forever/search?q=${encodeURIComponent(q)}`;
   const TIER_ORDER = { P1: 0, PRE: 1, BUDGET: 2 }, TIER_NAME = { P1: "Phase 1 raid BiS", PRE: "Pre-raid BiS", BUDGET: "Budget" };
-  const ICON_OK = /^https:\/\/[a-z0-9.-]+\.(worldofwarcraft|blizzard)\.com\//;
+  const ICON_OK = /^https:\/\/([a-z0-9.-]+\.(worldofwarcraft|blizzard)\.com|wow\.zamimg\.com)\//;
   let client = null, demo = false, INFO = {}, ROSTER = [], ENCHANTS = [];
   const ITEMS = new Map();          // item id → item info (stats, icon…)
   const BIS = new Map();            // "class:spec" → rows
