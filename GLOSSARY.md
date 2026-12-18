@@ -16,6 +16,26 @@ _Avoid_: Toon, alt (unless meaning a non-main Character)
 A Character verified through Blizzard's WoW Forever API, so its class, level and guild come from the game. Each Linked Character belongs to one Member.
 _Avoid_: Verified character, Blizzard character
 
+**Visitor**:
+Anyone on the site who is not a Member, signed in or not. An account with no rank, or one that is not active, is a Visitor.
+_Avoid_: Guest, non-member, public user
+
+## Site
+
+**Members-only Page**:
+A page of the site only Members can open. Visitors don't see it in the navigation; one who opens it directly is asked to sign in.
+_Avoid_: Gated page, private page, locked page
+
+## Raids
+
+**Raid Logger**:
+The app a raider runs on the PC they play on, which reads their WoW logs and sends their raid to the guild's live map.
+_Avoid_: Logger app, tracker
+
+**Raid Night**:
+One raid as the Raid Logger recorded it: its pulls, kill times and loot. The site's Raid Logs lists them.
+_Avoid_: Session, logger view
+
 ## Group Finder
 
 The members-only page where Members post and join Groups.
