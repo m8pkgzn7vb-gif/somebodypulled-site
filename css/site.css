@@ -10,7 +10,7 @@
   --red:#b3120c; --red-hi:#e2261a; --blood:#5e0707;
   --gold:#d9a957; --gold-hi:#f6dfa4; --gold-lo:#8f5a22; --bronze:#6e4115;
   --text:#ecdcc0; --muted:#b39a7c; --line:rgba(217,169,87,.28);
-  --radius:6px;
+  --radius:6px; --nav-h:61px; /* height of the site header (.topbar), for things that stick under it */
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -24,20 +24,33 @@ h1,h2,h3,.cinzel{font-family:Cinzel,serif;font-weight:700;letter-spacing:.06em}
 .topbar{position:sticky;top:0;z-index:50;background:linear-gradient(180deg,rgba(20,5,4,.96),rgba(13,4,3,.92));
   border-bottom:1px solid var(--line);box-shadow:0 6px 24px rgba(0,0,0,.6);backdrop-filter:blur(6px)}
 .topbar::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
-.bar{max-width:1320px;margin:0 auto;display:flex;align-items:center;gap:18px;padding:8px 20px}
+.bar{max-width:1720px;margin:0 auto;display:flex;align-items:center;gap:18px;padding:8px 20px}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;flex-shrink:0}
 .brand img{width:44px;height:44px;filter:drop-shadow(0 0 8px rgba(226,38,26,.6))}
 .brand span{font:900 17px Cinzel,serif;letter-spacing:.08em}
 nav.tabs{display:flex;gap:2px;margin-left:auto}
-nav.tabs button{all:unset;cursor:pointer;font:700 12.5px Cinzel,serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);
+.tablink{all:unset;cursor:pointer;font:700 12.5px Cinzel,serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);
   padding:12px 11px;position:relative;transition:color .2s;white-space:nowrap}
-nav.tabs button::after{content:"";position:absolute;left:11px;right:11px;bottom:4px;height:2px;background:var(--gold);transform:scaleX(0);transition:transform .25s}
-nav.tabs button:hover,nav.tabs a.tablink:hover{color:var(--gold-hi)}
-nav.tabs a.tablink{font:700 12.5px Cinzel,serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:12px 11px;white-space:nowrap;text-decoration:none}
-nav.tabs a.tablink[hidden]{display:none}
-nav.tabs button[aria-selected=true]{color:var(--gold-hi);text-shadow:0 0 12px rgba(226,38,26,.8)}
-nav.tabs button[aria-selected=true]::after{transform:scaleX(1)}
-nav.tabs button:focus-visible{outline:1px dashed var(--gold);outline-offset:-4px}
+.tablink::after{content:"";position:absolute;left:11px;right:11px;bottom:4px;height:2px;background:var(--gold);transform:scaleX(0);transition:transform .25s}
+.tablink:hover{color:var(--gold-hi)}
+.tablink[aria-current]{color:var(--gold-hi);text-shadow:0 0 12px rgba(226,38,26,.8)}
+.tablink[aria-current]::after{transform:scaleX(1)}
+.tablink:focus-visible{outline:1px dashed var(--gold);outline-offset:-4px}
+/* drop-down menus in the bar (Members Only, My Account) */
+.topbar [hidden]{display:none!important}
+/* what shows depends on the marks js/nav.js puts on <html> before the header is drawn */
+#membersMenu,#acctMenu,#discordBtn,.sp-signed #memberBtn{display:none}
+.sp-member #membersMenu,.sp-signed #acctMenu{display:flex}
+.sp-discord #discordBtn{display:inline}
+.menu{position:relative;display:flex}
+.menu-list{display:none;position:absolute;top:100%;left:0;z-index:60;min-width:210px;padding:6px 0;margin-top:4px;
+  background:#140504;border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 10px 28px rgba(0,0,0,.7)}
+.menu-list.right{left:auto;right:0}
+.menu.open .menu-list{display:block}
+.menu-list a,.menu-list button{all:unset;box-sizing:border-box;display:block;width:100%;cursor:pointer;padding:9px 16px;white-space:nowrap;
+  font:700 12px Cinzel,serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.menu-list a:hover,.menu-list button:hover,.menu-list a:focus-visible,.menu-list button:focus-visible{color:var(--gold-hi);background:rgba(217,169,87,.06)}
+.menu-list [aria-current]{color:var(--gold-hi);box-shadow:inset 3px 0 0 var(--red-hi)}
 .tools{display:flex;gap:8px;align-items:center}
 .btn{all:unset;cursor:pointer;font:700 12px Cinzel,serif;letter-spacing:.1em;text-transform:uppercase;padding:9px 14px;border-radius:var(--radius);
   border:1px solid var(--gold-lo);color:var(--gold-hi);background:linear-gradient(180deg,#3a0b07,#1d0605);transition:.2s;white-space:nowrap}
@@ -212,17 +225,19 @@ footer{text-align:center;padding:30px 20px 40px;color:var(--muted);font-size:16p
 footer img{width:52px;opacity:.85}
 
 
-@media (max-width:1400px){.brand span{display:none}}
-@media (max-width:1100px){
-  .menu-toggle{display:inline-block}
-  nav.tabs{position:absolute;top:100%;left:0;right:0;flex-direction:column;background:#140504;border-bottom:1px solid var(--line);display:none;padding:6px 0}
-  nav.tabs.open{display:flex}
-  nav.tabs button,nav.tabs a.tablink{padding:14px 24px}
-  nav.tabs button::after{left:24px;right:auto;width:40px}
-  .tools{margin-left:auto}
-  .brand span{display:none}
-  .tools .discord-btn{display:none}
-}
+/* js/nav.js sets these from the window width and what the bar holds (a Member's bar is wider):
+   nav-noname hides the guild name, nav-fold folds the tabs into the ☰ menu */
+.nav-noname .brand span,.nav-fold .brand span{display:none}
+.nav-fold .menu-toggle{display:inline-block}
+.nav-fold nav.tabs{position:absolute;top:100%;left:0;right:0;flex-direction:column;background:#140504;border-bottom:1px solid var(--line);display:none;padding:6px 0}
+.nav-fold nav.tabs.open{display:flex}
+.nav-fold nav.tabs .tablink{padding:14px 24px}
+.nav-fold nav.tabs .menu{flex-direction:column}
+.nav-fold nav.tabs .menu-list{display:block;position:static;margin:0;padding:0 0 6px 20px;border:0;box-shadow:none;background:none}
+.nav-fold nav.tabs .menu-btn span{display:none}
+.nav-fold nav.tabs .tablink::after{left:24px;right:auto;width:40px}
+.nav-fold .tools{margin-left:auto}
+.nav-fold .tools #discordBtn{display:none}
 @media (prefers-reduced-motion:reduce){.crest-move,.crest-wrap,.crest-flicker,.rays,.halo,.smoke{animation:none!important}.crest-sweep{display:none}#embers{display:none}section.panel{animation:none}}
 
 /* ---- added for the content-driven site ---- */

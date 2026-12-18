@@ -29,17 +29,15 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85em;backgroun
 @media (max-width:600px){.rp-stats{grid-template-columns:repeat(2,1fr)}}
 
 /* live map */
-.lv-top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:16px;padding:10px 18px;background:linear-gradient(180deg,rgba(20,5,4,.97),rgba(13,4,3,.92));border-bottom:1px solid var(--line)}
-.lv-brand{display:flex;align-items:center;gap:8px;text-decoration:none;font:700 15px Cinzel,serif}.lv-brand img{width:30px}
-.lv-title{flex:1;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.lv-title b{font:700 15px Cinzel,serif;letter-spacing:.08em;text-transform:uppercase}
-.lv-title .muted{font-size:15px}
+.lv-status{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:2px 4px 10px}.lv-status b{font:700 15px Cinzel,serif;letter-spacing:.08em;text-transform:uppercase}
+.lv-status .muted{font-size:15px}.lv-status .lv-toggle{margin-left:auto}
 .lv-dot{width:10px;height:10px;border-radius:50%;background:#555}.lv-dot.on{background:#e2261a;box-shadow:0 0 0 0 rgba(226,38,26,.7);animation:lvpulse 1.6s infinite}
 @keyframes lvpulse{70%{box-shadow:0 0 0 10px rgba(226,38,26,0)}100%{box-shadow:0 0 0 0 rgba(226,38,26,0)}}
-.lv-tools{display:flex;align-items:center;gap:12px}.lv-toggle{font-size:15px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.lv-toggle{font-size:15px;color:var(--muted);display:flex;gap:6px;align-items:center}
 .lv-gate{max-width:520px;margin:60px auto;text-align:center}
 .lv-main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;padding:14px 18px;max-width:1500px;margin:0 auto}
 .lv-map{position:relative;padding:10px}
-#map{width:100%;height:auto;aspect-ratio:1/1;max-height:calc(100vh - 130px);display:block;background:radial-gradient(circle at 50% 45%,rgba(90,10,8,.45),rgba(10,3,2,.6));border-radius:6px}
+#map{width:100%;height:auto;aspect-ratio:1/1;max-height:calc(100vh - var(--nav-h) - 110px);display:block;background:radial-gradient(circle at 50% 45%,rgba(90,10,8,.45),rgba(10,3,2,.6));border-radius:6px}
 #map .grid line{stroke:rgba(217,169,87,.12);stroke-width:1}
 #map .scale{fill:rgba(236,220,192,.5);font:13px Cormorant,serif}
 #map .raider circle{stroke:#140504;stroke-width:2}
@@ -67,4 +65,4 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85em;backgroun
 .top small,.pb small{color:var(--muted);font:700 10px Cinzel,serif;letter-spacing:.1em;text-transform:uppercase}
 .top .it{font-size:19px;font-weight:600}.pb{padding:4px 0}.ll{padding:4px 0;border-top:1px solid rgba(217,169,87,.12);display:flex;flex-direction:column}
 .it{font-weight:600}
-@media (max-width:900px){.lv-main{grid-template-columns:1fr}.lv-brand span{display:none}}
+@media (max-width:900px){.lv-main{grid-template-columns:1fr}}

@@ -1,0 +1,40 @@
+<!-- nav --><!-- site header: copied into every page by src/build.py; edit src/nav.html -->
+<script src="js/nav.js"></script>
+<header class="topbar">
+  <div class="bar">
+    <a class="brand" href="./#welcome" data-tab="welcome"><img src="crest_icon.png" alt=""><span class="gold-text" data-t="general.guildName">Somebody Pulled</span></a>
+    <nav class="tabs" id="siteNav" aria-label="Site">
+      <a class="tablink" href="./#welcome" data-tab="welcome">Welcome to the Guild</a>
+      <a class="tablink" href="./#raids" data-tab="raids">Raid Information</a>
+      <a class="tablink" href="./#join" data-tab="join">How to Join</a>
+      <a class="tablink" href="./#about" data-tab="about">Who We Are</a>
+      <a class="tablink" href="./#accomplishments" data-tab="accomplishments">Our Accomplishments</a>
+      <a class="tablink" href="./#roster" data-tab="roster">Roster</a>
+      <div class="menu" id="membersMenu">
+        <button class="tablink menu-btn" type="button" aria-expanded="false" aria-controls="membersList">Members Only <span aria-hidden="true">▾</span></button>
+        <div class="menu-list" id="membersList">
+          <a href="groups.html">Group Finder</a>
+          <a href="parses.html#reports">Raid reports</a>
+          <a href="parses.html#gear">Gear &amp; upgrades</a>
+          <a href="parses.html#logger">Raid Logs</a>
+          <a href="live.html">Live raid map</a>
+          <a href="logger.html">Raid Logger</a>
+        </div>
+      </div>
+    </nav>
+    <div class="tools">
+      <a class="btn live-pill" id="livePill" href="live.html" hidden>● Live raid</a>
+      <a class="btn primary discord-btn" id="discordBtn" href="#" target="_blank" rel="noopener">Join Discord</a>
+      <a class="btn member-btn" id="memberBtn" href="admin.html">Member Login</a>
+      <div class="menu" id="acctMenu">
+        <button class="btn member-btn menu-btn" id="acctBtn" type="button" aria-expanded="false" aria-controls="acctList">My Account <span aria-hidden="true">▾</span></button>
+        <div class="menu-list right" id="acctList">
+          <a href="admin.html#/me">My Account</a>
+          <button type="button" id="navSignOut">Sign out</button>
+        </div>
+      </div>
+      <button class="btn menu-toggle" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="siteNav">☰</button>
+    </div>
+  </div>
+</header>
+<!-- /nav -->

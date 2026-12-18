@@ -234,7 +234,6 @@
     let acc = null;
     try { acc = S.access ? await S.access() : null; } catch (e) {}
     $("#loading").hidden = true;
-    if (acc) $("#acctBtn").textContent = "My Account";
     const demo = S.mode === "demo";
     if (!(acc && acc.active && acc.role_id)) {
       $("#gate").hidden = false;

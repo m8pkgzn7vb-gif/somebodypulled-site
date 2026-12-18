@@ -161,8 +161,8 @@
   function go(view, arg, push = true) {
     if (!VIEWS.includes(view)) view = "reports";
     VIEWS.forEach(v => { $("#v-" + v).hidden = v !== view; });
-    $$("#psTabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.v === view));
     if (push) history.replaceState(null, "", "#" + view + (arg ? "/" + arg : ""));
+    if (window.SPNav) SPNav.mark();   // keep the Members Only menu on the view shown
     hideTip();
     if (view === "reports") startReports(arg);
     if (view === "gear") startGear(arg);
@@ -499,7 +499,6 @@
     let acc = null;
     try { acc = S.access ? await S.access() : null; } catch (e) {}
     $("#loading").hidden = true;
-    if (acc) { $("#acctBtn").textContent = "My Account"; }
     const member = !!(acc && acc.active && acc.role_id);
     if (!member) {
       $("#gate").hidden = false;
@@ -510,8 +509,7 @@
     if (!demo) client = await S.client();
     try { INFO = await API.info() || {}; } catch (e) { INFO = {}; toast(e.message, 5000); }
     INFO.is_officer = (acc.permissions || []).includes("settings.manage");
-    $("#psTabs").hidden = false;
-    $$("#psTabs button").forEach(b => b.addEventListener("click", () => go(b.dataset.v)));
+    addEventListener("hashchange", () => { const [v, a] = location.hash.slice(1).split("/"); go(v, a, false); });   // the Members Only menu links to parses.html#view
     const [view, arg] = (location.hash || "#reports").slice(1).split("/");
     go(view, arg, false);
   })();

@@ -3,23 +3,61 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://cdn.discordapp.com https://static-cdn.jtvnw.net https://lh3.googleusercontent.com https://*.worldofwarcraft.com https://*.blizzard.com; font-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Privacy · Somebody Pulled</title>
 <link rel="icon" href="crest_icon.png">
-<link rel="stylesheet" href="css/site.css?v=8e1bdbbd26">
+<link rel="stylesheet" href="css/site.css?v=a34c7b3e2c">
 <style>
   .doc{max-width:760px;margin:0 auto;padding:30px 20px 80px}
   .doc h1{font-size:clamp(28px,4vw,38px);text-align:center;margin:10px 0 4px}
   .doc h2{font-size:18px;color:var(--gold-hi);margin:28px 0 6px}
   .doc p,.doc li{font-size:19px}
   .doc .updated{text-align:center;color:var(--muted);font-style:italic;margin:0 0 20px}
-  .back{display:inline-block;margin-bottom:10px;color:var(--muted);text-decoration:none;font:700 12px Cinzel,serif;letter-spacing:.1em;text-transform:uppercase}
 </style>
 </head>
 <body>
+<!-- nav --><!-- site header: copied into every page by src/build.py; edit src/nav.html -->
+<script src="js/nav.js?v=6ab448fb57"></script>
+<header class="topbar">
+  <div class="bar">
+    <a class="brand" href="./#welcome" data-tab="welcome"><img src="crest_icon.png" alt=""><span class="gold-text" data-t="general.guildName">Somebody Pulled</span></a>
+    <nav class="tabs" id="siteNav" aria-label="Site">
+      <a class="tablink" href="./#welcome" data-tab="welcome">Welcome to the Guild</a>
+      <a class="tablink" href="./#raids" data-tab="raids">Raid Information</a>
+      <a class="tablink" href="./#join" data-tab="join">How to Join</a>
+      <a class="tablink" href="./#about" data-tab="about">Who We Are</a>
+      <a class="tablink" href="./#accomplishments" data-tab="accomplishments">Our Accomplishments</a>
+      <a class="tablink" href="./#roster" data-tab="roster">Roster</a>
+      <div class="menu" id="membersMenu">
+        <button class="tablink menu-btn" type="button" aria-expanded="false" aria-controls="membersList">Members Only <span aria-hidden="true">▾</span></button>
+        <div class="menu-list" id="membersList">
+          <a href="groups.html">Group Finder</a>
+          <a href="parses.html#reports">Raid reports</a>
+          <a href="parses.html#gear">Gear &amp; upgrades</a>
+          <a href="parses.html#logger">Raid Logs</a>
+          <a href="live.html">Live raid map</a>
+          <a href="logger.html">Raid Logger</a>
+        </div>
+      </div>
+    </nav>
+    <div class="tools">
+      <a class="btn live-pill" id="livePill" href="live.html" hidden>● Live raid</a>
+      <a class="btn primary discord-btn" id="discordBtn" href="#" target="_blank" rel="noopener">Join Discord</a>
+      <a class="btn member-btn" id="memberBtn" href="admin.html">Member Login</a>
+      <div class="menu" id="acctMenu">
+        <button class="btn member-btn menu-btn" id="acctBtn" type="button" aria-expanded="false" aria-controls="acctList">My Account <span aria-hidden="true">▾</span></button>
+        <div class="menu-list right" id="acctList">
+          <a href="admin.html#/me">My Account</a>
+          <button type="button" id="navSignOut">Sign out</button>
+        </div>
+      </div>
+      <button class="btn menu-toggle" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="siteNav">☰</button>
+    </div>
+  </div>
+</header>
+<!-- /nav -->
 <div class="doc">
-  <a class="back" href="./">← Back to the guild site</a>
   <img src="crest_icon.png" alt="" style="display:block;width:90px;margin:0 auto">
   <h1 class="gold-text">Privacy</h1>
   <p class="updated">Last updated December 8, 2026</p>
@@ -48,5 +86,8 @@
   <h2>Questions</h2>
   <p>Ask any officer in the guild Discord.</p>
 </div>
+<script src="js/config.js?v=ed4a872223"></script>
+<script src="js/schema.js?v=d343b99879"></script>
+<script src="js/store.js?v=e0cbecea6a"></script>
 </body>
 </html>
