@@ -286,3 +286,9 @@ table.groster td{padding:8px;border-bottom:1px solid rgba(217,169,87,.1)}
 
 .member-btn .av{width:18px;height:18px;border-radius:50%;vertical-align:-4px;margin-right:6px;border:1px solid var(--gold-lo)}
 @media (max-width:520px){.member-btn{padding:8px 10px;font-size:11px}}
+/* raid-clear shout-out on the homepage */
+.congrats{margin:34px auto 0;max-width:1100px;padding:18px;border:2px solid var(--gold);border-radius:var(--radius);background:var(--panel);box-shadow:0 0 0 1px var(--gold-lo) inset,0 0 28px rgba(217,169,87,.18),0 14px 40px rgba(0,0,0,.5)}
+.congrats figcaption{text-align:center;margin:4px 0 16px}
+.congrats-kicker{font:700 12px Cinzel,serif;letter-spacing:.18em;text-transform:uppercase;color:var(--red-hi)}
+.congrats h2{font:900 clamp(20px,3vw,30px)/1.25 Cinzel,serif;margin:6px 0 0}
+.congrats img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:4px}
