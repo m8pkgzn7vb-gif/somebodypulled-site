@@ -10,6 +10,7 @@ needs to be re-run in Supabase.
 
 | Time | Area | Change | Commit |
 | --- | --- | --- | --- |
+| 4:43 PM | All pages | Link previews: pasting a site link into Discord, Facebook, X and similar now shows a large banner (crest, guild name, tagline) with each page's own title and description, and a red stripe on Discord embeds. Adds images/og-banner.jpg. No database change. | — |
 | 3:45 PM | Home | New bordered shout-out at the top of the homepage: "Congrats to everyone on the first Mount Hyjal clear Thursday 12/17/2026!" with the raid team's screenshot (click to open it full size). No database change. | — |
 | 3:30 PM | Parses | Upgrade comparisons now measure the equipped item and the upgrade from the same item data, so spell damage is no longer counted twice and hit/crit percentages like "1.0%" are read correctly. No database change. | — |
 | 3:24 PM | Parses, Raid Logger | Item details and icons now load. Blizzard's API has no WoW Forever item data yet (every item lookup answered "not found"), so the gear window's upgrade items showed only minus numbers and no icons, and loot looked up by ID had no details. Items now fall back to Wowhead's public tooltip data (name, quality, item level, stats, Equip lines, weapon damage, icon). **Re-run `supabase/schema.sql` in Supabase.** | — |
