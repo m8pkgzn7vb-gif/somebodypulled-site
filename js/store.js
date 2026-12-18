@@ -82,7 +82,7 @@
     }
     const ok = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
 
-    /* A Leader's Group stays up while they use the site (see close_stale_groups in schema.sql), so real
+    /* A Leader's Group stays up while they use the site (see site_active in schema.sql), so real
        input marks the account seen: at most every 4 minutes, shared by all tabs. An idle open tab doesn't count. */
     const SEEN_KEY = "sp:seen_at", SEEN_EVERY = 4 * 60000;
     function seen() {
@@ -91,7 +91,7 @@
       st.setItem(SEEN_KEY, String(Date.now()));
       sb().then(async c => {
         const s = (await c.auth.getSession()).data.session;
-        if (s) await c.from("profiles").update({ last_seen_at: new Date().toISOString() }).eq("id", s.user.id);
+        if (s) await c.rpc("site_active");
       }).catch(() => {});
     }
     ["pointerdown", "keydown", "wheel", "touchstart"].forEach(e => g.addEventListener(e, seen, { passive: true, capture: true }));

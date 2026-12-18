@@ -50,7 +50,7 @@
       await sel(client.from("saved_characters").delete().eq("id", c.id));
       await loadChars();
     })));
-    // linked (Blizzard) characters not saved yet: one click fills the form
+    // Linked Characters not saved yet: one click fills the form
     const have = new Set(chars.map(c => c.name.toLowerCase()));
     const quick = linked.filter(w => w.name && SP.CLASSES.includes(w.class) && !have.has(w.name.toLowerCase()));
     $("#linkedRow").hidden = !quick.length;
@@ -82,17 +82,17 @@
     const sync = () => { const a = G.activity($("#pAct").value); $("#pTitleRow").hidden = a.key !== "other"; $("#pHint").textContent = a.hint || ""; };
     $("#pAct").addEventListener("change", sync); sync();
   }
-  // a start time from the form; null = Open Group
-  function startFrom(radioName, input) {
-    if ($(`input[name=${radioName}]:checked`).value === "open") return null;
-    const v = $(input).value; if (!v) throw new Error("Pick a start time, or choose Open.");
-    return new Date(v).toISOString();
+  // a start time from a form's "when" radios and "start" input; null = Open Group
+  function startFrom(form) {
+    if (form.elements.when.value === "open") return null;
+    if (!form.elements.start.value) throw new Error("Pick a start time, or choose Open.");
+    return new Date(form.elements.start.value).toISOString();
   }
   // one Group at a time: confirm before leaving the current one
   const okToLeave = verb => { const g = mine(); return !g || confirm(`Leave ${label(g)} and ${verb}?`); };
   $("#postForm").addEventListener("submit", act(async e => {
     e.preventDefault();
-    const starts = startFrom("pWhen", "#pStart");
+    const starts = startFrom($("#postForm"));
     if (!okToLeave("post this group")) return;
     await rpc("group_create", { act: $("#pAct").value, gtitle: $("#pTitle").value, gnote: $("#pNote").value, gstart: starts, cid: $("#playAs").value });
     $("#pNote").value = ""; $("#pTitle").value = "";
@@ -100,7 +100,7 @@
     toast("Group posted");
   }));
   $("#playAs").addEventListener("change", () => localStorage.setItem("sp:gf_char", $("#playAs").value));
-  $("#pStart").addEventListener("focus", () => { $("input[name=pWhen][value=at]").checked = true; });
+  $("#pStart").addEventListener("focus", () => { $("#postForm").elements.when.value = "at"; });
 
   /* ================= BOARD ================= */
   async function loadBoard() { board = await rpc("group_board") || []; drawBoard(); }
@@ -117,7 +117,7 @@
       const players = g.players.map(p => `<li style="--cc:${SP.classColor(p.class)}">${SP.roleIcon(p.role, 16)}${SP.emblem(p.class, 20)}
           <b>${esc(p.name)}</b><span class="muted small">${esc(specName(p.class, p.spec))}</span>
           ${p.user_id === g.leader ? `<span class="gf-tag">Leader</span>` : ""}
-          ${lead && p.user_id !== me ? `<button type="button" class="x" data-kick="${esc(p.user_id)}" data-g="${esc(g.id)}" title="Remove ${esc(p.name)} from the group">✕</button>` : ""}</li>`).join("");
+          ${lead && p.user_id !== me ? `<button type="button" class="x" data-remove="${esc(p.user_id)}" data-g="${esc(g.id)}" title="Remove ${esc(p.name)} from the group">✕</button>` : ""}</li>`).join("");
       const buttons = inIt
         ? `<button class="btn sm" data-leave>Leave</button>${lead ? `<button class="btn sm" data-edit="${esc(g.id)}">Edit</button><button class="btn sm danger" data-close="${esc(g.id)}">Close group</button>` : ""}`
         : `<button class="btn sm primary" data-join="${esc(g.id)}" ${full || !chars.length ? "disabled" : ""} title="${!chars.length ? "Add a character first" : full ? "This group is full" : ""}">Join</button>`;
@@ -131,8 +131,8 @@
         <form class="gf-form gf-edit" data-form="${esc(g.id)}" hidden>
           <label>Note <input class="inp" name="note" maxlength="200" value="${esc(g.note || "")}"></label>
           <fieldset class="gf-when"><legend>When</legend>
-            <label><input type="radio" name="w-${esc(g.id)}" value="open" ${t === null ? "checked" : ""}> Open, no set time</label>
-            <label><input type="radio" name="w-${esc(g.id)}" value="at" ${t !== null ? "checked" : ""}> Starts at
+            <label><input type="radio" name="when" value="open" ${t === null ? "checked" : ""}> Open, no set time</label>
+            <label><input type="radio" name="when" value="at" ${t !== null ? "checked" : ""}> Starts at
               <input class="inp" type="datetime-local" name="start" value="${t !== null ? localInput(t) : ""}"></label></fieldset>
           <button class="btn sm primary">Save</button></form>
       </article>`;
@@ -143,7 +143,7 @@
       await rpc("group_join", { gid: b.dataset.join, cid: $("#playAs").value }); await loadBoard();
     })));
     $$("#board [data-leave]").forEach(b => b.addEventListener("click", act(async () => { await rpc("group_leave"); await loadBoard(); })));
-    $$("#board [data-kick]").forEach(b => b.addEventListener("click", act(async () => { await rpc("group_kick", { gid: b.dataset.g, uid: b.dataset.kick }); await loadBoard(); })));
+    $$("#board [data-remove]").forEach(b => b.addEventListener("click", act(async () => { await rpc("group_remove", { gid: b.dataset.g, uid: b.dataset.remove }); await loadBoard(); })));
     $$("#board [data-close]").forEach(b => b.addEventListener("click", act(async () => {
       if (!confirm("Close this group for everyone?")) return;
       await rpc("group_close", { gid: b.dataset.close }); await loadBoard();
@@ -151,9 +151,7 @@
     $$("#board [data-edit]").forEach(b => b.addEventListener("click", () => { const f = $(`form[data-form="${b.dataset.edit}"]`); f.hidden = !f.hidden; }));
     $$("#board form[data-form]").forEach(f => f.addEventListener("submit", act(async e => {
       e.preventDefault();
-      const id = f.dataset.form, open = f.querySelector(`input[name="w-${id}"]:checked`).value === "open";
-      if (!open && !f.start.value) throw new Error("Pick a start time, or choose Open.");
-      await rpc("group_update", { gid: id, gnote: f.note.value, gstart: open ? null : new Date(f.start.value).toISOString() });
+      await rpc("group_update", { gid: f.dataset.form, gnote: f.elements.note.value, gstart: startFrom(f) });
       await loadBoard(); toast("Group updated");
     })));
   }

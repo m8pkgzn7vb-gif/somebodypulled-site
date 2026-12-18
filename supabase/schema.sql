@@ -1729,12 +1729,25 @@ create table if not exists public.group_players (
 );
 create unique index if not exists group_players_one_group on public.group_players (user_id);   -- one Group at a time
 
--- Stale Group: an hour with neither its Leader active on the site (profiles.last_seen_at, bumped on
--- real input by js/store.js) nor a change to the Group; for a Group with a start time, counted from then.
+-- When each Member last used the site: stamped with the database's clock by site_active(), which
+-- js/store.js calls on real input (clicks, keys, scrolling), never on page loads, so an idle open tab doesn't count.
+create table if not exists public.member_activity (
+  user_id  uuid primary key references auth.users(id) on delete cascade,
+  at       timestamptz not null default now()
+);
+
+create or replace function public.site_active() returns void
+language sql volatile security definer set search_path = public as $$
+  insert into member_activity (user_id, at) select auth.uid(), now() where auth.uid() is not null
+  on conflict (user_id) do update set at = now();
+$$;
+
+-- Stale Group: an hour with neither its Leader active on the site nor a change to the Group;
+-- for a Group with a start time, counted from then.
 create or replace function public.close_stale_groups() returns void
 language sql volatile security definer set search_path = public as $$
   delete from groups g
-  where greatest(g.changed_at, g.starts_at, (select pr.last_seen_at from profiles pr where pr.id = g.leader))
+  where greatest(g.changed_at, g.starts_at, (select a.at from member_activity a where a.user_id = g.leader))
         < now() - interval '1 hour';
 $$;
 
@@ -1792,23 +1805,22 @@ begin
   return gid;
 end $$;
 
--- join a Group (leaving any other one); already in it = switch to this Character
+-- join a Group, leaving any other one
 create or replace function public.group_join(gid uuid, cid uuid) returns void
 language plpgsql volatile security definer set search_path = public as $$
-declare c saved_characters;
+declare c saved_characters; old uuid;
 begin
   perform need_member();
   c := my_character(cid);
   perform close_stale_groups();
-  perform 1 from groups where id = gid for update;
-  if not found then raise exception 'That group has closed.'; end if;
-  if exists (select 1 from group_players where group_id = gid and user_id = auth.uid()) then
-    update group_players set name = c.name, class = c.class, spec = c.spec, role = c.role where group_id = gid and user_id = auth.uid();
-  else
-    if (select count(*) from group_players where group_id = gid) >= 5 then raise exception 'That group is full.'; end if;
-    perform group_leave();
-    insert into group_players (group_id, user_id, name, class, spec, role) values (gid, auth.uid(), c.name, c.class, c.spec, c.role);
-  end if;
+  select group_id into old from group_players where user_id = auth.uid();
+  if old = gid then return; end if;
+  -- lock both Groups in one fixed order, so two Members swapping Groups can't deadlock
+  perform 1 from groups where id in (gid, old) order by id for update;
+  if not exists (select 1 from groups where id = gid) then raise exception 'That group has closed.'; end if;
+  if (select count(*) from group_players where group_id = gid) >= 5 then raise exception 'That group is full.'; end if;
+  perform group_leave();
+  insert into group_players (group_id, user_id, name, class, spec, role) values (gid, auth.uid(), c.name, c.class, c.spec, c.role);
   update groups set changed_at = now() where id = gid;
 end $$;
 
@@ -1819,7 +1831,7 @@ begin
   if not exists (select 1 from groups where id = gid and leader = auth.uid()) then raise exception 'Only the group''s leader can do that.'; end if;
 end $$;
 
-create or replace function public.group_kick(gid uuid, uid uuid) returns void
+create or replace function public.group_remove(gid uuid, uid uuid) returns void
 language plpgsql volatile security definer set search_path = public as $$
 begin
   perform group_need_leader(gid);
@@ -1838,7 +1850,10 @@ create or replace function public.group_update(gid uuid, gnote text, gstart time
 language plpgsql volatile security definer set search_path = public as $$
 begin
   perform group_need_leader(gid);
-  perform group_check_start(gstart);
+  -- check the start time only when it changes, so a note can still be edited after the start
+  if date_trunc('minute', gstart) is distinct from (select date_trunc('minute', starts_at) from groups where id = gid) then
+    perform group_check_start(gstart);
+  end if;
   update groups set note = nullif(left(btrim(coalesce(gnote, '')), 200), ''), starts_at = gstart, changed_at = now() where id = gid;
 end $$;
 
@@ -1857,7 +1872,8 @@ end $$;
 alter table public.saved_characters enable row level security;
 alter table public.groups           enable row level security;
 alter table public.group_players    enable row level security;
-revoke all on public.saved_characters, public.groups, public.group_players from anon, authenticated;
+alter table public.member_activity  enable row level security;
+revoke all on public.saved_characters, public.groups, public.group_players, public.member_activity from anon, authenticated;
 grant select, insert, update, delete on public.saved_characters to authenticated;
 grant select on public.groups, public.group_players to authenticated;    -- reads for live updates; writes go through the functions
 drop policy if exists saved_characters_own on public.saved_characters;
@@ -1871,9 +1887,11 @@ create policy group_players_read on public.group_players for select to authentic
 revoke all on function public.close_stale_groups(), public.my_character(uuid), public.group_drop(uuid, uuid),
   public.group_check_start(timestamptz), public.group_need_leader(uuid) from public, anon, authenticated;
 revoke all on function public.group_board(), public.group_create(text, text, text, timestamptz, uuid), public.group_join(uuid, uuid),
-  public.group_leave(), public.group_kick(uuid, uuid), public.group_close(uuid), public.group_update(uuid, text, timestamptz) from public, anon;
+  public.group_leave(), public.group_remove(uuid, uuid), public.group_close(uuid), public.group_update(uuid, text, timestamptz),
+  public.site_active() from public, anon;
 grant execute on function public.group_board(), public.group_create(text, text, text, timestamptz, uuid), public.group_join(uuid, uuid),
-  public.group_leave(), public.group_kick(uuid, uuid), public.group_close(uuid), public.group_update(uuid, text, timestamptz) to authenticated;
+  public.group_leave(), public.group_remove(uuid, uuid), public.group_close(uuid), public.group_update(uuid, text, timestamptz),
+  public.site_active() to authenticated;
 
 -- live updates for the Group Finder (Supabase Realtime)
 do $$ begin

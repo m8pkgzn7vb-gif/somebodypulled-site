@@ -67,9 +67,9 @@ test("joining another group leaves the first one", async () => {
 test("only the leader kicks; when the leader leaves the earliest joiner leads", async () => {
   await as(3);
   const g1 = (await board()).find((g: any) => g.activity === "scholo");
-  expect(await err(`select group_kick($1, $2)`, [g1.id, U(4)])).toContain("leader");
+  expect(await err(`select group_remove($1, $2)`, [g1.id, U(4)])).toContain("leader");
   await as(1);
-  await q(`select group_kick($1, $2)`, [g1.id, U(4)]);
+  await q(`select group_remove($1, $2)`, [g1.id, U(4)]);
   await q(`select group_leave()`);
   const after = (await board()).find((g: any) => g.id === g1.id);
   expect(after.leader).toBe(U(3));
@@ -90,8 +90,8 @@ test("a Stale Group closes; one with a later start time or an active leader stay
   await as(6);
   const later = (await q(`select group_create('brd', null, null, now() + interval '3 days', $1) id`, [cid[6]]))[0].id;
   await db.exec(`update groups set changed_at = now() - interval '2 hours';
-                 update profiles set last_seen_at = now() - interval '2 hours' where id in ('${U(4)}', '${U(6)}');`);
-  await db.exec(`update profiles set last_seen_at = now() where id = '${U(3)}'`);   // leader of the scholo group is on the site
+                 update member_activity set at = now() - interval '2 hours';`);
+  await as(3); await q(`select site_active()`);   // leader of the scholo group clicks around the site
   await as(5);
   const ids = (await board()).map((g: any) => g.id);
   expect(ids).not.toContain(stale);
@@ -106,4 +106,23 @@ test("guards: other people's characters, non-members, Other needs a title, start
   expect(await err(`select group_create('scholo', null, null, now() + interval '30 days', $1)`, [cid[5]])).toContain("two weeks");
   await as(7);
   expect(await err(`select group_board()`)).toContain("guild members");
+});
+
+test("the leader can still edit the note after the start time has passed", async () => {
+  await as(3);
+  const g1 = (await board()).find((g: any) => g.activity === "scholo");
+  await q(`select group_update($1, 'a note', now() + interval '1 day')`, [g1.id]);
+  await db.exec(`update groups set starts_at = now() - interval '2 hours' where id = '${g1.id}'`);
+  const started = (await q(`select starts_at from groups where id = $1`, [g1.id]))[0].starts_at;
+  await q(`select group_update($1, 'new note', $2)`, [g1.id, started]);
+  expect((await q(`select note from groups where id = $1`, [g1.id]))[0].note).toBe("new note");
+  expect(await err(`select group_update($1, 'x', now() - interval '3 hours')`, [g1.id])).toContain("two weeks");
+});
+
+test("a member's activity time comes from the database clock, not the browser", async () => {
+  await as(5);
+  let msg = "";
+  try { await db.exec(`set role authenticated; insert into member_activity values ('${U(5)}', now() + interval '1 year')`); }
+  catch (e: any) { msg = e.message; } finally { await db.exec("reset role"); }
+  expect(msg).toContain("permission denied");
 });
