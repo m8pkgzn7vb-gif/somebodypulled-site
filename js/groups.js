@@ -7,12 +7,75 @@
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const S = window.SPStore, SP = window.SP, G = window.SP_GROUPS, P = window.SP_PARSES;
-  let client = null, me = null, chars = [], linked = [], board = [];
+  let client = null, me = null, chars = [], linked = [], board = [], B = null;
 
   function toast(msg, ms) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), ms || 3500); }
-  const rpc = async (fn, args) => { const { data, error } = await client.rpc(fn, args || {}); if (error) throw new Error(error.message); return data; };
-  const sel = async q => { const { data, error } = await q; if (error) throw new Error(error.message); return data || []; };
   const act = fn => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message, 5000); } };
+
+  /* ---------------- data access: the database when live, made-up guildmates in demo mode ---------------- */
+  const sel = async q => { const { data, error } = await q; if (error) throw new Error(error.message); return data || []; };
+  const liveBackend = () => ({
+    rpc: async (fn, args) => { const { data, error } = await client.rpc(fn, args || {}); if (error) throw new Error(error.message); return data; },
+    chars: () => sel(client.from("saved_characters").select("*").order("created_at")),
+    saveChar: (cid, row) => sel(cid ? client.from("saved_characters").update(row).eq("id", cid) : client.from("saved_characters").insert(row)),
+    delChar: cid => sel(client.from("saved_characters").delete().eq("id", cid)),
+  });
+  // demo mode: same rules as the database, kept in this tab only
+  function demoBackend(meId) {
+    const at = min => new Date(Date.now() + min * 60000).toISOString();
+    const pl = (user_id, name, cls, spec, role, min) => ({ user_id, name, class: cls, spec, role, joined_at: at(-min) });
+    let n = 0; const nid = () => "demo-" + (++n);
+    const tonight = new Date(); tonight.setHours(20, 0, 0, 0); if (tonight < Date.now()) tonight.setDate(tonight.getDate() + 1);
+    let mine = [{ id: nid(), name: "Vyrulia", class: "Mage", spec: "frost", role: "DPS", created_at: at(-900) }];
+    let groups = [
+      { id: nid(), activity: "scholo", note: "Have the key, need a healer", starts_at: null, created_at: at(-12), leader: "u1",
+        players: [pl("u1", "Thrakk", "Warrior", "protection", "Tank", 12), pl("u2", "Zulmira", "Rogue", "combat", "DPS", 9), pl("u3", "Embersong", "Mage", "fire", "DPS", 4)] },
+      { id: nid(), activity: "reals", note: "LBRS then UBRS on repeat, all welcome", starts_at: null, created_at: at(-40), leader: "u4",
+        players: [pl("u4", "Grimtusk", "Hunter", "marksmanship", "DPS", 40)] },
+      { id: nid(), activity: "brd", note: "Full clear to the Emperor", starts_at: tonight.toISOString(), created_at: at(-90), leader: "u5",
+        players: [pl("u5", "Holyheals", "Priest", "holy", "Healer", 90), pl("u6", "Stonepaw", "Druid", "feral", "Tank", 70)] },
+      { id: nid(), activity: "in-demand", note: "Plague Records this week (Scholomance + Stratholme)", starts_at: at(-20), created_at: at(-60), leader: "u7",
+        players: [pl("u7", "Kezzik", "Shaman", "restoration", "Healer", 60), pl("u8", "Brakka", "Warrior", "fury", "DPS", 55), pl("u9", "Nyxen", "Warlock", "affliction", "DPS", 50),
+                  pl("u10", "Ironvow", "Paladin", "protection", "Tank", 45), pl("u11", "Sablewind", "Hunter", "survival", "DPS", 30)] },
+    ];
+    const mineG = () => groups.find(g => g.players.some(p => p.user_id === meId));
+    const char = cid => { const c = mine.find(x => x.id === cid); if (!c) throw new Error("Pick one of your characters first."); return c; };
+    const drop = (g, uid) => {
+      g.players = g.players.filter(p => p.user_id !== uid);
+      if (!g.players.length) groups = groups.filter(x => x !== g); else if (g.leader === uid) g.leader = g.players[0].user_id;
+    };
+    const leave = () => { const g = mineG(); if (g) drop(g, meId); };
+    const meAs = c => ({ user_id: meId, name: c.name, class: c.class, spec: c.spec, role: c.role, joined_at: new Date().toISOString() });
+    const lead = gid => { const g = groups.find(x => x.id === gid); if (!g || g.leader !== meId) throw new Error("Only the group's leader can do that."); return g; };
+    const RPC = {
+      group_board: () => JSON.parse(JSON.stringify(groups)),
+      group_create: a => {
+        const c = char(a.cid);
+        if (a.act === "other" && !String(a.gtitle || "").trim()) throw new Error("Say what the group is for.");
+        leave();
+        groups.push({ id: nid(), activity: a.act, title: a.act === "other" ? a.gtitle.trim() : null, note: a.gnote.trim() || null,
+          starts_at: a.gstart, created_at: new Date().toISOString(), leader: meId, players: [meAs(c)] });
+      },
+      group_join: a => {
+        const c = char(a.cid), g = groups.find(x => x.id === a.gid);
+        if (!g) throw new Error("That group has closed.");
+        if (g === mineG()) return;
+        if (g.players.length >= 5) throw new Error("That group is full.");
+        leave(); g.players.push(meAs(c));
+      },
+      group_leave: leave,
+      group_remove: a => drop(lead(a.gid), a.uid),
+      group_close: a => { const g = lead(a.gid); groups = groups.filter(x => x !== g); },
+      group_update: a => { const g = lead(a.gid); g.note = a.gnote.trim() || null; g.starts_at = a.gstart; },
+    };
+    return {
+      rpc: async (fn, args) => RPC[fn](args || {}),
+      chars: async () => mine.slice(),
+      saveChar: async (cid, row) => { if (cid) Object.assign(mine.find(c => c.id === cid), row); else mine.push({ id: nid(), created_at: new Date().toISOString(), ...row }); },
+      delChar: async cid => { mine = mine.filter(c => c.id !== cid); },
+    };
+  }
+  const rpc = (fn, args) => B.rpc(fn, args);
 
   const specName = (cls, spec) => ((P.SPECS[cls] || []).find(s => s[0] === spec) || [spec, spec])[1];
   const label = g => G.activityLabel(g.activity, g.title);
@@ -24,7 +87,7 @@
 
   /* ================= CHARACTERS ================= */
   async function loadChars() {
-    chars = await sel(client.from("saved_characters").select("*").order("created_at"));
+    chars = await B.chars();
     drawChars();
   }
   function fillSpecs(spec) {
@@ -47,7 +110,7 @@
     $$("#chars [data-del]").forEach(b => b.addEventListener("click", act(async () => {
       const c = chars.find(x => x.id === b.dataset.del);
       if (!confirm(`Remove ${c.name} from your characters?`)) return;
-      await sel(client.from("saved_characters").delete().eq("id", c.id));
+      await B.delChar(c.id);
       await loadChars();
     })));
     // Linked Characters not saved yet: one click fills the form
@@ -69,7 +132,7 @@
     const row = { name: $("#cName").value.trim(), class: $("#cClass").value, spec: $("#cSpec").value, role: $("#cRole").value };
     if (row.name.length < 2) throw new Error("Type the character's name.");
     const same = chars.find(c => c.name.toLowerCase() === row.name.toLowerCase());
-    await sel(same ? client.from("saved_characters").update(row).eq("id", same.id) : client.from("saved_characters").insert(row));
+    await B.saveChar(same && same.id, row);
     $("#cName").value = "";
     await loadChars();
     toast(same ? row.name + " updated" : row.name + " saved");
@@ -172,14 +235,16 @@
     try { acc = S.access ? await S.access() : null; } catch (e) {}
     $("#loading").hidden = true;
     if (acc) $("#acctBtn").textContent = "My Account";
-    if (S.mode === "demo") { $("#gate").hidden = false; $("#gateMsg").textContent = "The Group Finder needs the site's database; it isn't available in demo mode."; return; }
+    const demo = S.mode === "demo";
     if (!(acc && acc.active && acc.role_id)) {
       $("#gate").hidden = false;
       if (acc) $("#gateMsg").textContent = acc.active ? "Your account doesn't have a guild rank yet. Ask an officer to approve it." : "This account has been disabled.";
+      else if (demo) $("#gateMsg").textContent = "Demo mode: sign in on the admin page (guildmaster / demo) to try this page.";
       return;
     }
-    client = await S.client();
     me = acc.id;
+    if (demo) { B = demoBackend(me); toast("Demo mode: made-up guildmates, nothing is saved", 6000); }
+    else { client = await S.client(); B = liveBackend(); }
     $("#cClass").innerHTML = SP.CLASSES.map(c => `<option>${c}</option>`).join("");
     $("#cClass").addEventListener("change", () => fillSpecs());
     $("#cSpec").addEventListener("change", () => { $("#cRole").value = G.defaultRole($("#cClass").value, $("#cSpec").value); });
@@ -189,7 +254,7 @@
     $("#main").hidden = false;
     try { linked = S.wowList ? await S.wowList() : []; } catch (e) { linked = []; }
     try { await loadChars(); await loadBoard(); } catch (e) { toast(e.message, 6000); }
-    subscribe();
+    if (!demo) subscribe();
     setInterval(() => loadBoard().catch(() => {}), 60000);   // backup for missed live updates; also closes Stale Groups
   })();
 })();
