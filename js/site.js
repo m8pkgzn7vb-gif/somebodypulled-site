@@ -10,19 +10,16 @@ let C = null;
 function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2800); }
 
 /* ---------- tabs ---------- */
-const tabs = $$("nav.tabs button");
+/* the header (js/nav.js) links each tab to ./#id; on this page a click just switches panels */
 function show(id, push = true) {
   if (!document.getElementById(id) || !$("#" + id).classList.contains("panel")) id = "welcome";
-  tabs.forEach(b => b.setAttribute("aria-selected", b.dataset.tab === id));
+  $$("#siteNav .tablink[data-tab]").forEach(a => a.dataset.tab === id ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   $$("section.panel").forEach(p => p.classList.toggle("active", p.id === id));
-  $("nav.tabs").classList.remove("open"); $("#menuBtn").setAttribute("aria-expanded", "false");
   if (push) history.replaceState(null, "", "#" + id);
   window.scrollTo({ top: 0, behavior: "smooth" });
   if (id === "raids") animateBars();
 }
-tabs.forEach(b => b.addEventListener("click", () => show(b.dataset.tab)));
-$("[data-go]").addEventListener("click", e => { e.preventDefault(); show("welcome"); });
-$("#menuBtn").addEventListener("click", () => { const n = $("nav.tabs"); n.classList.toggle("open"); $("#menuBtn").setAttribute("aria-expanded", n.classList.contains("open")); });
+$$(".topbar [data-tab]").forEach(a => a.addEventListener("click", e => { e.preventDefault(); show(a.dataset.tab); }));
 $("#watchBtn").addEventListener("click", () => { show("welcome"); setTimeout(() => $("#stream").scrollIntoView({ behavior: "smooth", block: "center" }), 350); });
 
 /* ---------- render ---------- */
@@ -32,7 +29,7 @@ function render() {
     el.textContent = (C[sec] || {})[key] ?? "";
   });
   document.title = `${C.general.guildName} · WoW Forever Guild`;
-  const d = $("#discordBtn"); d.href = safeUrl(C.general.discordUrl); d.hidden = !C.general.discordUrl;
+  if (window.SPNav) SPNav.discord(safeUrl(C.general.discordUrl).replace(/^#$/, ""));
 
   $("#news").innerHTML = C.welcome.news.length ? C.welcome.news.map(n => `
     <div class="post"><div class="date">${esc(n.date)}</div><div><h3 class="cinzel">${esc(n.title)}</h3><p style="white-space:pre-line">${esc(n.body)}</p></div></div>`).join("")
@@ -236,27 +233,7 @@ $("#applyForm").addEventListener("submit", async e => {
   render();
   document.body.classList.remove("loading");
   show((location.hash || "#welcome").slice(1), false);
-  /* signed in? turn "Member Login" into "My Account" */
-  try {
-    const sess = await SPStore.session();
-    if (sess && sess.user) {
-      const md = sess.user.user_metadata || {};
-      const name = (md.custom_claims && md.custom_claims.global_name) || md.display_name || md.nickname || md.full_name || md.name || "";
-      let pic = md.avatar_url || "";
-      try { const a = SPStore.access && await SPStore.access(); if (a) { pic = a.picture_url || pic; if (a.active && a.role_id) $("#parsesTab").hidden = $("#groupsTab").hidden = false; } } catch (e) {}
-      const av = /^https:\/\/(cdn\.discordapp\.com|static-cdn\.jtvnw\.net|lh3\.googleusercontent\.com|[a-z0-9.-]+\.worldofwarcraft\.com|[a-z0-9.-]+\.blizzard\.com)\//.test(pic) ? `<img class="av" src="${esc(pic)}" alt="">` : "";
-      $("#memberBtn").innerHTML = `${av}My Account`; $("#memberBtn").title = name ? "Signed in as " + name : "Signed in";
-      $("#footerLogin").textContent = name ? "My Account (" + name + ")" : "My Account";
-    }
-  } catch (e) {}
-  /* a raid is live right now? show the pill in the top bar */
-  try {
-    if (SPStore.mode !== "demo" && SPStore.client) {
-      const cl = await SPStore.client();
-      const { count } = await cl.from("raid_live").select("unit", { count: "exact", head: true }).gte("updated_at", new Date(Date.now() - 60000).toISOString());
-      if (count) $("#livePill").hidden = false;
-    }
-  } catch (e) {}
+  /* signed-in state, the Members Only menu and the Live raid pill: js/nav.js */
   if (SPStore.mode === "demo") {
     const b = document.createElement("a"); b.className = "mode-badge"; b.href = "admin.html"; b.textContent = "Demo mode · Admin";
     document.body.appendChild(b);

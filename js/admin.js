@@ -122,7 +122,14 @@ function showLastUsed() {
 const socialSignIn = async pv => { try { window.SPRemember.set($("#rememberMe").checked); markFreshAuth(); notePending(pv); await S.signInWith(pv); } catch (e) { msg($("#authMsg"), "err", e.message); } };
 $("#discordLogin").addEventListener("click", () => socialSignIn("discord"));
 $$("#socialWrap [data-provider]").forEach(b => b.addEventListener("click", () => socialSignIn(b.dataset.provider)));
-$("#signOut").addEventListener("click", async () => { if (dirty && !confirmLeave()) return; await S.signOut(); window.SPRemember.set(false); ACC = null; showAuth(); });
+/* Sign out lives in the site header's account menu (js/nav.js); it asks here first */
+document.addEventListener("sp:signout", e => { if (dirty) { e.preventDefault(); confirmLeave(); } });
+/* the header's "My Account" links to admin.html#/me, which only changes the hash when already here */
+addEventListener("hashchange", () => {
+  const r = (location.hash.match(/^#\/([\w-]+)/) || [])[1];
+  if (!ACC || !r || r === route) return;
+  if (dirty) { history.replaceState(null, "", "#/" + route); confirmLeave(); } else go(r);
+});
 $("#resetDemo").addEventListener("click", async e => { e.preventDefault(); S.resetDemo(); location.reload(); });
 
 /* "Remember this computer": the 60 days start once sign-in (incl. two-factor) is complete */

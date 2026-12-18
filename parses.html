@@ -20,21 +20,51 @@
 <meta property="og:image:alt" content="Somebody Pulled crest: Horde guild on WoW Forever">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="crest_icon.png">
-<link rel="stylesheet" href="css/site.css?v=8e1bdbbd26">
-<link rel="stylesheet" href="css/raid.css?v=22c6577313">
-<link rel="stylesheet" href="css/parses.css?v=cdd19da283">
+<link rel="stylesheet" href="css/site.css?v=a34c7b3e2c">
+<link rel="stylesheet" href="css/raid.css?v=4356bf9709">
+<link rel="stylesheet" href="css/parses.css?v=11430bd49e">
 </head>
 <body class="raidpage parses">
-<div class="lv-top">
-  <a class="lv-brand" href="./"><img src="crest_icon.png" alt=""><span class="gold-text">Somebody Pulled</span></a>
-  <div class="lv-title"><b>Parses</b><span class="muted">members only</span></div>
-  <nav class="ps-tabs" id="psTabs" hidden>
-    <button data-v="reports" aria-selected="true">Raid reports</button>
-    <button data-v="gear">Gear &amp; upgrades</button>
-    <button data-v="logger">Raid Logger</button>
-  </nav>
-  <div class="lv-tools"><a class="btn" href="admin.html" id="acctBtn">Member Login</a></div>
-</div>
+<!-- nav --><!-- site header: copied into every page by src/build.py; edit src/nav.html -->
+<script src="js/nav.js?v=6ab448fb57"></script>
+<header class="topbar">
+  <div class="bar">
+    <a class="brand" href="./#welcome" data-tab="welcome"><img src="crest_icon.png" alt=""><span class="gold-text" data-t="general.guildName">Somebody Pulled</span></a>
+    <nav class="tabs" id="siteNav" aria-label="Site">
+      <a class="tablink" href="./#welcome" data-tab="welcome">Welcome to the Guild</a>
+      <a class="tablink" href="./#raids" data-tab="raids">Raid Information</a>
+      <a class="tablink" href="./#join" data-tab="join">How to Join</a>
+      <a class="tablink" href="./#about" data-tab="about">Who We Are</a>
+      <a class="tablink" href="./#accomplishments" data-tab="accomplishments">Our Accomplishments</a>
+      <a class="tablink" href="./#roster" data-tab="roster">Roster</a>
+      <div class="menu" id="membersMenu">
+        <button class="tablink menu-btn" type="button" aria-expanded="false" aria-controls="membersList">Members Only <span aria-hidden="true">▾</span></button>
+        <div class="menu-list" id="membersList">
+          <a href="groups.html">Group Finder</a>
+          <a href="parses.html#reports">Raid reports</a>
+          <a href="parses.html#gear">Gear &amp; upgrades</a>
+          <a href="parses.html#logger">Raid Logs</a>
+          <a href="live.html">Live raid map</a>
+          <a href="logger.html">Raid Logger</a>
+        </div>
+      </div>
+    </nav>
+    <div class="tools">
+      <a class="btn live-pill" id="livePill" href="live.html" hidden>● Live raid</a>
+      <a class="btn primary discord-btn" id="discordBtn" href="#" target="_blank" rel="noopener">Join Discord</a>
+      <a class="btn member-btn" id="memberBtn" href="admin.html">Member Login</a>
+      <div class="menu" id="acctMenu">
+        <button class="btn member-btn menu-btn" id="acctBtn" type="button" aria-expanded="false" aria-controls="acctList">My Account <span aria-hidden="true">▾</span></button>
+        <div class="menu-list right" id="acctList">
+          <a href="admin.html#/me">My Account</a>
+          <button type="button" id="navSignOut">Sign out</button>
+        </div>
+      </div>
+      <button class="btn menu-toggle" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="siteNav">☰</button>
+    </div>
+  </div>
+</header>
+<!-- /nav -->
 
 <div class="lv-gate rp-card" id="gate" hidden>
   <h2>Parses are for guild members</h2>
@@ -82,7 +112,7 @@
 <script src="js/schema.js?v=d343b99879"></script>
 <script src="js/store.js?v=e0cbecea6a"></script>
 <script src="js/parses-data.js?v=573df5ce36"></script>
-<script src="js/parses.js?v=cfa19eed11"></script>
+<script src="js/parses.js?v=bf751a8347"></script>
 <script src="js/update-check.js?v=b765db9277"></script>
 </body>
 </html>

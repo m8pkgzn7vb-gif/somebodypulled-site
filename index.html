@@ -19,32 +19,51 @@
 <meta property="og:image:alt" content="Somebody Pulled crest: Horde guild on WoW Forever">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="crest_icon.png">
-<link rel="stylesheet" href="css/site.css?v=8e1bdbbd26">
+<link rel="stylesheet" href="css/site.css?v=a34c7b3e2c">
 </head>
 <body class="loading">
 <canvas id="embers" aria-hidden="true"></canvas>
 
+<!-- nav --><!-- site header: copied into every page by src/build.py; edit src/nav.html -->
+<script src="js/nav.js?v=6ab448fb57"></script>
 <header class="topbar">
   <div class="bar">
-    <a class="brand" href="#welcome" data-go="welcome"><img src="crest_icon.png" alt=""><span class="gold-text" data-t="general.guildName">Somebody Pulled</span></a>
-    <nav class="tabs" role="tablist" aria-label="Guild sections">
-      <button role="tab" data-tab="welcome">Welcome to the Guild</button>
-      <button role="tab" data-tab="raids">Raid Information</button>
-      <button role="tab" data-tab="join">How to Join</button>
-      <button role="tab" data-tab="about">Who We Are</button>
-      <button role="tab" data-tab="accomplishments">Our Accomplishments</button>
-      <button role="tab" data-tab="roster">Roster</button>
-      <a class="tablink" id="parsesTab" href="parses.html" hidden title="Members only">Parses</a>
-      <a class="tablink" id="groupsTab" href="groups.html" hidden title="Members only">Group Finder</a>
+    <a class="brand" href="./#welcome" data-tab="welcome"><img src="crest_icon.png" alt=""><span class="gold-text" data-t="general.guildName">Somebody Pulled</span></a>
+    <nav class="tabs" id="siteNav" aria-label="Site">
+      <a class="tablink" href="./#welcome" data-tab="welcome">Welcome to the Guild</a>
+      <a class="tablink" href="./#raids" data-tab="raids">Raid Information</a>
+      <a class="tablink" href="./#join" data-tab="join">How to Join</a>
+      <a class="tablink" href="./#about" data-tab="about">Who We Are</a>
+      <a class="tablink" href="./#accomplishments" data-tab="accomplishments">Our Accomplishments</a>
+      <a class="tablink" href="./#roster" data-tab="roster">Roster</a>
+      <div class="menu" id="membersMenu">
+        <button class="tablink menu-btn" type="button" aria-expanded="false" aria-controls="membersList">Members Only <span aria-hidden="true">▾</span></button>
+        <div class="menu-list" id="membersList">
+          <a href="groups.html">Group Finder</a>
+          <a href="parses.html#reports">Raid reports</a>
+          <a href="parses.html#gear">Gear &amp; upgrades</a>
+          <a href="parses.html#logger">Raid Logs</a>
+          <a href="live.html">Live raid map</a>
+          <a href="logger.html">Raid Logger</a>
+        </div>
+      </div>
     </nav>
     <div class="tools">
       <a class="btn live-pill" id="livePill" href="live.html" hidden>● Live raid</a>
-      <a class="btn member-btn" id="memberBtn" href="admin.html">Member Login</a>
       <a class="btn primary discord-btn" id="discordBtn" href="#" target="_blank" rel="noopener">Join Discord</a>
-      <button class="btn menu-toggle" id="menuBtn" aria-label="Open menu" aria-expanded="false">☰</button>
+      <a class="btn member-btn" id="memberBtn" href="admin.html">Member Login</a>
+      <div class="menu" id="acctMenu">
+        <button class="btn member-btn menu-btn" id="acctBtn" type="button" aria-expanded="false" aria-controls="acctList">My Account <span aria-hidden="true">▾</span></button>
+        <div class="menu-list right" id="acctList">
+          <a href="admin.html#/me">My Account</a>
+          <button type="button" id="navSignOut">Sign out</button>
+        </div>
+      </div>
+      <button class="btn menu-toggle" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="siteNav">☰</button>
     </div>
   </div>
 </header>
+<!-- /nav -->
 
 <main>
 <!-- ============ WELCOME ============ -->
@@ -231,7 +250,7 @@
 <script src="js/config.js?v=ed4a872223"></script>
 <script src="js/schema.js?v=d343b99879"></script>
 <script src="js/store.js?v=e0cbecea6a"></script>
-<script src="js/site.js?v=f0bda547ed"></script>
+<script src="js/site.js?v=4a0ca6e780"></script>
 <script src="js/fx.js?v=1cd952552b"></script>
 <script src="js/update-check.js?v=b765db9277"></script>
 </body>

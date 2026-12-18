@@ -4,7 +4,7 @@ body.admin main{max-width:none;padding:0}
 .hide{display:none !important}
 
 /* login */
-.auth-wrap{min-height:100vh;display:grid;place-items:center;padding:30px 16px}
+.auth-wrap{min-height:calc(100vh - var(--nav-h));display:grid;place-items:center;padding:30px 16px}
 .auth-card{width:min(430px,100%);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:28px 28px 22px;box-shadow:0 20px 60px rgba(0,0,0,.55);position:relative}
 .auth-card .crest{width:120px;display:block;margin:-80px auto 4px;filter:drop-shadow(0 10px 20px rgba(0,0,0,.6))}
 .auth-card h1{text-align:center;font-size:22px;margin:4px 0 2px}
@@ -68,10 +68,8 @@ body.admin main{max-width:none;padding:0}
 .demo-box code{color:var(--gold-hi);font-size:14px}
 
 /* shell */
-.shell{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
-.side{background:linear-gradient(180deg,#160504,#0d0403);border-right:1px solid var(--line);position:sticky;top:0;height:100vh;overflow:auto;display:flex;flex-direction:column}
-.side .brand{padding:16px 18px;border-bottom:1px solid var(--line)}
-.side .brand span{display:inline !important;font-size:14px}
+.shell{display:grid;grid-template-columns:250px 1fr;min-height:calc(100vh - var(--nav-h))}
+.side{background:linear-gradient(180deg,#160504,#0d0403);border-right:1px solid var(--line);position:sticky;top:var(--nav-h);height:calc(100vh - var(--nav-h));overflow:auto;display:flex;flex-direction:column}
 .side nav{padding:10px 0;flex:1}
 .side .grp{font:700 10px Cinzel,serif;letter-spacing:.2em;text-transform:uppercase;color:#7d6550;padding:14px 20px 6px}
 .side a.nav{display:flex;align-items:center;gap:10px;padding:9px 20px;color:var(--muted);text-decoration:none;font:700 12.5px Cinzel,serif;letter-spacing:.06em;border-left:3px solid transparent;cursor:pointer}
@@ -84,7 +82,7 @@ body.admin main{max-width:none;padding:0}
 .rank-pill{display:inline-block;font:700 10px Cinzel,serif;letter-spacing:.12em;text-transform:uppercase;padding:3px 8px;border-radius:999px;border:1px solid var(--gold-lo);color:var(--gold)}
 .rank-pill.super{background:linear-gradient(180deg,var(--red-hi),var(--blood));color:var(--gold-hi);border-color:var(--gold)}
 .content{padding:0 0 80px;min-width:0}
-.topline{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:12px 28px;background:rgba(13,4,3,.92);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.topline{position:sticky;top:var(--nav-h);z-index:20;display:flex;align-items:center;gap:12px;padding:12px 28px;background:rgba(13,4,3,.92);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
 .topline h1{font-size:20px;margin:0;flex:1}
 .topline .save-state{font-size:15px;color:var(--muted);font-style:italic}
 .topline .save-state.dirty{color:#f0c86a}
@@ -185,7 +183,7 @@ body.admin main{max-width:none;padding:0}
 
 /* ---------- roster builder ---------- */
 .rb{display:grid;grid-template-columns:290px 1fr;gap:16px;align-items:start}
-.rb-pool{position:sticky;top:70px;max-height:calc(100vh - 90px);display:flex;flex-direction:column;padding:14px}
+.rb-pool{position:sticky;top:calc(var(--nav-h) + 70px);max-height:calc(100vh - var(--nav-h) - 90px);display:flex;flex-direction:column;padding:14px}
 .rb-pool .pool-list{overflow:auto;flex:1;display:grid;gap:5px;margin-top:10px;padding:4px;border-radius:5px;min-height:120px}
 .rb-pool .pool-list.over{outline:2px dashed var(--red-hi)}
 .chip-m{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:4px;border:1px solid rgba(217,169,87,.16);border-left:3px solid var(--cc);background:rgba(0,0,0,.3);cursor:grab;user-select:none}
