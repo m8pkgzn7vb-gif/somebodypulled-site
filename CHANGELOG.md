@@ -6,6 +6,12 @@ Every change to [somebodypulled.gg](https://somebodypulled.gg), newest first. Ti
 today's section: time · area · what changed · commit. Database changes also say whether `supabase/schema.sql`
 needs to be re-run in Supabase.
 
+## 2026-12-18
+
+| Time | Area | Change | Commit |
+| --- | --- | --- | --- |
+| 3:24 PM | Parses, Raid Logger | Item details and icons now load. Blizzard's API has no WoW Forever item data yet (every item lookup answered "not found"), so the gear window's upgrade items showed only minus numbers and no icons, and loot looked up by ID had no details. Items now fall back to Wowhead's public tooltip data (name, quality, item level, stats, Equip lines, weapon damage, icon). **Re-run `supabase/schema.sql` in Supabase.** | — |
+
 ## 2026-12-17
 
 | Time | Area | Change | Commit |

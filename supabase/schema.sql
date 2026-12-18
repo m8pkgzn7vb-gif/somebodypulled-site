@@ -1007,9 +1007,53 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- Blizzard item details, cached. Accepts an item ID or an exact name; returns null if unknown or keys aren't set.
+-- Blizzard's API has no WoW Forever item data yet (its static namespace answers 404), so item
+-- details also come from Wowhead's public tooltip service. Returns the same compact shape as item_compact().
+create or replace function public.wowhead_item(iid int) returns jsonb
+language plpgsql volatile security definer set search_path = public, extensions as $$
+declare r record; j jsonb; t text; m text[]; stats jsonb := '[]'; spells jsonb := '[]'; ic text;
+begin
+  if iid is null or iid <= 0 then return null; end if;
+  perform set_config('http.timeout_msec', '6000', true);
+  select * into r from http(('GET', 'https://nether.wowhead.com/forever/tooltip/item/' || iid, null, null, null)::http_request);
+  if r.status <> 200 then return null; end if;
+  j := r.content::jsonb;
+  if coalesce(j->>'name', '') = '' then return null; end if;
+  t := coalesce(j->>'tooltip', '');
+  for m in select regexp_matches(t, '<!--stat\d+-->([+-]?\d+) ([A-Za-z][A-Za-z ]*[A-Za-z])', 'g') loop
+    stats := stats || jsonb_build_object('t', upper(replace(m[2], ' ', '_')), 'v', m[1]::int, 'd', m[1] || ' ' || m[2]);
+  end loop;
+  for m in select regexp_matches(t, '<span class="q2">(.*?)</span>', 'g') loop
+    spells := spells || to_jsonb(left(trim(regexp_replace(regexp_replace(m[1], '<[^>]+>', '', 'g'), '&nbsp;', ' ', 'g')), 300));
+  end loop;
+  ic := lower(j->>'icon');
+  return jsonb_strip_nulls(jsonb_build_object(
+    'id', iid,
+    'name', left(j->>'name', 100),
+    'quality', case (j->>'quality')::int when 0 then 'POOR' when 1 then 'COMMON' when 2 then 'UNCOMMON' when 3 then 'RARE'
+                 when 4 then 'EPIC' when 5 then 'LEGENDARY' when 6 then 'ARTIFACT' when 7 then 'HEIRLOOM' end,
+    'level', substring(t from '<!--ilvl-->(\d+)')::int,
+    'req', substring(t from '<!--rlvl-->(\d+)')::int,
+    'bind', substring(t from '(Binds when picked up|Binds when equipped|Binds when used|Binds to account)'),
+    'unique', substring(t from '<br>(Unique(?:-Equipped)?)'),
+    'slot', substring(t from '<table width="100%"><tr><td>([^<]+)</td>'),
+    'kind', nullif(trim(substring(t from '<table width="100%"><tr><td>[^<]+</td><th>(?:<!--[^>]*-->)?(?:<span[^>]*>)?([^<]*)')), ''),
+    'armor', substring(t from '(\d+) Armor')::int,
+    'weapon', case when t ~ '\d+ - \d+[^<]*Damage' then jsonb_strip_nulls(jsonb_build_object(
+                'damage', substring(t from '(\d+ - \d+[^<]*Damage)'),
+                'speed', 'Speed ' || substring(t from 'Speed (?:<!--[^>]*-->)?([0-9.]+)'),
+                'dps', '(' || substring(t from '([0-9.]+) damage per second') || ' damage per second)')) end,
+    'stats', nullif(stats, '[]'),
+    'spells', nullif(spells, '[]'),
+    'durability', 'Durability ' || substring(t from 'Durability (\d+ / \d+)'),
+    'icon_url', case when ic ~ '^[a-z0-9_-]+$' then 'https://wow.zamimg.com/images/wow/icons/large/' || ic || '.jpg' end,
+    'source', 'wowhead'));
+exception when others then return null;
+end $$;
+
 create or replace function public.item_lookup(iid int, iname text) returns item_cache
 language plpgsql volatile security definer set search_path = public, extensions as $$
-declare k text; c item_cache; j jsonb; reg text := lower(wow_setting('wowRegion', 'us')); r record; tok text;
+declare k text; c item_cache; j jsonb; w jsonb; reg text := lower(wow_setting('wowRegion', 'us')); r record; tok text;
 begin
   k := case when iid is not null then 'id:' || iid else 'name:' || lower(trim(iname)) end;
   select * into c from item_cache where key = k;
@@ -1033,12 +1077,20 @@ begin
     end if;
   exception when others then j := null;   -- no keys / API down: show the drop without details
   end;
+  if j is null and iid is not null then    -- Blizzard has no Forever item data yet: ask Wowhead
+    w := wowhead_item(iid);
+    if w is not null then
+      j := jsonb_build_object('id', iid, 'name', w->>'name', 'level', w->'level', 'quality', jsonb_build_object('type', w->>'quality'));
+    end if;
+  end if;
   if j is null then return null; end if;
-  insert into item_cache (key, item_id, name, item_level, quality, sell_price, fetched_at)
+  insert into item_cache (key, item_id, name, item_level, quality, sell_price, data, icon, fetched_at)
   values (k, (j->>'id')::int, left(coalesce(j->>'name', iname), 100), coalesce((j->>'level')::int, (j->>'item_level')::int),
-          left(coalesce(j->'quality'->>'name', j->'quality'->>'type'), 20), (j->>'sell_price')::int, now())
+          left(coalesce(j->'quality'->>'name', j->'quality'->>'type'), 20), (j->>'sell_price')::int,
+          w - 'icon_url', w->>'icon_url', now())
   on conflict (key) do update set item_id = excluded.item_id, name = excluded.name, item_level = excluded.item_level,
-     quality = excluded.quality, sell_price = excluded.sell_price, fetched_at = now()
+     quality = excluded.quality, sell_price = excluded.sell_price, data = coalesce(excluded.data, item_cache.data),
+     icon = coalesce(excluded.icon, item_cache.icon), fetched_at = now()
   returning * into c;
   return c;
 end $$;
@@ -1291,17 +1343,23 @@ begin
       if fetched >= 15 then out := out || jsonb_build_object('id', iid, 'pending', true); continue; end if;
       fetched := fetched + 1;
       j := bnet_static('/data/wow/item/' || iid);
-      if j is null then
-        out := out || jsonb_build_object('id', iid, 'missing', true);
-        continue;
+      if j is not null then
+        m := bnet_static('/data/wow/media/item/' || iid);
+        select wow_img(x->>'value') into ic from jsonb_array_elements(coalesce(m->'assets', '[]')) x where x->>'key' = 'icon' limit 1;
+        j := item_compact(coalesce(j->'preview_item', '{}') || jsonb_build_object('id', iid,
+               'name', j->'name', 'quality', j->'quality', 'level', j->'level', 'sell_price', j->'sell_price'))
+             || jsonb_strip_nulls(jsonb_build_object('ilvl', (j->>'level')::int, 'req', (j->>'required_level')::int));
+      else
+        j := wowhead_item(iid);            -- Blizzard has no Forever item data yet
+        if j is null then
+          out := out || jsonb_build_object('id', iid, 'missing', true);
+          continue;
+        end if;
+        ic := j->>'icon_url';
+        j := (j - 'icon_url') || jsonb_strip_nulls(jsonb_build_object('ilvl', (j->>'level')::int));
       end if;
-      m := bnet_static('/data/wow/media/item/' || iid);
-      select x->>'value' into ic from jsonb_array_elements(coalesce(m->'assets', '[]')) x where x->>'key' = 'icon' limit 1;
-      j := item_compact(coalesce(j->'preview_item', '{}') || jsonb_build_object('id', iid,
-             'name', j->'name', 'quality', j->'quality', 'level', j->'level', 'sell_price', j->'sell_price'))
-           || jsonb_strip_nulls(jsonb_build_object('ilvl', (j->>'level')::int, 'req', (j->>'required_level')::int));
       insert into item_cache (key, item_id, name, item_level, quality, sell_price, data, icon, fetched_at)
-      values ('id:' || iid, iid, left(j->>'name', 100), (j->>'ilvl')::int, j->>'quality', (j->>'sell')::int, j, wow_img(ic), now())
+      values ('id:' || iid, iid, left(j->>'name', 100), (j->>'ilvl')::int, j->>'quality', (j->>'sell')::int, j, ic, now())
       on conflict (key) do update set item_id = excluded.item_id, name = excluded.name, item_level = excluded.item_level,
          quality = excluded.quality, sell_price = excluded.sell_price, data = excluded.data,
          icon = coalesce(excluded.icon, item_cache.icon), fetched_at = now()
@@ -1677,7 +1735,7 @@ alter table public.wcl_api   enable row level security;
 alter table public.wcl_cache enable row level security;
 revoke all on public.wcl_api, public.wcl_cache from anon, authenticated;
 
-revoke all on function public.need_member(), public.bnet_static(text), public.gear_fetch(uuid), public.wcl_token(),
+revoke all on function public.need_member(), public.bnet_static(text), public.wowhead_item(int), public.gear_fetch(uuid), public.wcl_token(),
   public.wcl_query(text, jsonb), public.wcl_cached(text, interval), public.wcl_store(text, jsonb), public.wcl_budget()
   from public, anon, authenticated;
 revoke all on function public.item_info(int[]), public.character_gear(uuid, boolean), public.guild_gear_roster(),
