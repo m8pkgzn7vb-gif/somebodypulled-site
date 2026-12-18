@@ -201,6 +201,7 @@ function navItems() {
   if (can("applications.view")) items.push({ id: "applications", label: "Applications", icon: "✉", grp: "Guild" });
   items.push({ id: "raids", label: "Raid nights", icon: "☠", grp: "Guild" });
   if (ACC && ACC.active && ACC.role_id) items.push({ id: "parses", label: "Parses & gear", icon: "⚔", grp: "Guild", href: "parses.html" });
+  if (ACC && ACC.active && ACC.role_id) items.push({ id: "groups", label: "Group Finder", icon: "⚑", grp: "Guild", href: "groups.html" });
   if (can("users.manage")) items.push({ id: "accounts", label: "Accounts", icon: "☻", grp: "Administration" });
   if (can("roles.manage")) items.push({ id: "ranks", label: "Ranks & Permissions", icon: "♛", grp: "Administration" });
   if (can("settings.manage")) items.push({ id: "settings", label: "Settings", icon: "⚙", grp: "Administration" });

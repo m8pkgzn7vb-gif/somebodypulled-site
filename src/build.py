@@ -18,10 +18,11 @@ div = ('<svg class="divider" viewBox="0 0 240 14" aria-hidden="true"><path d="M0
 (root / "index.html").write_text(t.replace("{{CREST}}", crest).replace("{{DIVIDER}}", div))
 
 def ver(rel):
-    return hashlib.sha1((root / rel).read_bytes()).hexdigest()[:10]
+    # LF-normalised so Windows (CRLF checkout) and Mac builds stamp the same file the same way
+    return hashlib.sha1((root / rel).read_bytes().replace(b"\r\n", b"\n")).hexdigest()[:10]
 
 pat = re.compile(r'((?:src|href)=")((?:js|css)/[\w./-]+\.(?:js|css))(?:\?v=[0-9a-f]+)?(")')
-for page in ["index.html", "admin.html", "privacy.html", "terms.html", "logger.html", "live.html", "parses.html"]:
+for page in ["index.html", "admin.html", "privacy.html", "terms.html", "logger.html", "live.html", "parses.html", "groups.html"]:
     p = root / page
     p.write_text(pat.sub(lambda m: f'{m.group(1)}{m.group(2)}?v={ver(m.group(2))}{m.group(3)}', p.read_text()))
 print("built + versioned")

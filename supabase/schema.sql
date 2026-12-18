@@ -1214,7 +1214,7 @@ $$;
 create or replace function public.need_member() returns void
 language plpgsql stable security definer set search_path = public as $$
 begin
-  if not is_member() then raise exception 'The Parses page is for guild members. Sign in with an approved account.'; end if;
+  if not is_member() then raise exception 'This page is for guild members. Sign in with an approved account.'; end if;
 end $$;
 
 -- ---------- gear ----------
@@ -1690,6 +1690,216 @@ grant execute on function public.item_info(int[]), public.character_gear(uuid, b
   public.set_wcl_guild(text, text), public.wcl_status(), public.parses_info(), public.is_member(),
   public.save_bis_item(bigint, text, text, text, text, int, int, text, text), public.delete_bis_item(bigint),
   public.save_bis_enchant(text, text, text, text, text, text) to authenticated;
+
+-- =====================================================================
+-- Group Finder (members only): saved Characters, and Groups of up to five players.
+-- Words used here are defined in GLOSSARY.md (Group, Leader, Activity, Role, Stale Group).
+-- =====================================================================
+create table if not exists public.saved_characters (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  name        text not null check (char_length(name) between 2 and 24),
+  class       text not null check (class in ('Warrior','Paladin','Hunter','Rogue','Priest','Shaman','Mage','Warlock','Druid')),
+  spec        text not null check (spec ~ '^[a-z-]{3,20}$'),
+  role        text not null check (role in ('Tank','Healer','DPS')),
+  created_at  timestamptz not null default now()
+);
+create unique index if not exists saved_characters_name on public.saved_characters (user_id, lower(name));
+
+create table if not exists public.groups (
+  id          uuid primary key default gen_random_uuid(),
+  activity    text not null check (activity ~ '^[a-z0-9-]{2,30}$'),   -- key from js/groups-data.js
+  title       text check (char_length(title) <= 40),                  -- only for "other"
+  note        text check (char_length(note) <= 200),
+  starts_at   timestamptz,                                            -- null = Open Group
+  leader      uuid not null references auth.users(id) on delete cascade,
+  created_at  timestamptz not null default now(),
+  changed_at  timestamptz not null default now()                      -- last join, leave, kick or edit
+);
+
+create table if not exists public.group_players (
+  group_id    uuid not null references public.groups(id) on delete cascade,
+  user_id     uuid not null references auth.users(id) on delete cascade,
+  name        text not null,          -- copied from the saved Character when joining
+  class       text not null,
+  spec        text not null,
+  role        text not null,
+  joined_at   timestamptz not null default now(),
+  primary key (group_id, user_id)
+);
+create unique index if not exists group_players_one_group on public.group_players (user_id);   -- one Group at a time
+
+-- When each Member last used the site: stamped with the database's clock by site_active(), which
+-- js/store.js calls on real input (clicks, keys, scrolling), never on page loads, so an idle open tab doesn't count.
+create table if not exists public.member_activity (
+  user_id  uuid primary key references auth.users(id) on delete cascade,
+  at       timestamptz not null default now()
+);
+
+create or replace function public.site_active() returns void
+language sql volatile security definer set search_path = public as $$
+  insert into member_activity (user_id, at) select auth.uid(), now() where auth.uid() is not null
+  on conflict (user_id) do update set at = now();
+$$;
+
+-- Stale Group: an hour with neither its Leader active on the site nor a change to the Group;
+-- for a Group with a start time, counted from then.
+create or replace function public.close_stale_groups() returns void
+language sql volatile security definer set search_path = public as $$
+  delete from groups g
+  where greatest(g.changed_at, g.starts_at, (select a.at from member_activity a where a.user_id = g.leader))
+        < now() - interval '1 hour';
+$$;
+
+create or replace function public.my_character(cid uuid) returns saved_characters
+language plpgsql stable security definer set search_path = public as $$
+declare c saved_characters;
+begin
+  select * into c from saved_characters where id = cid and user_id = auth.uid();
+  if not found then raise exception 'Pick one of your characters first.'; end if;
+  return c;
+end $$;
+
+-- take a player out of a Group: the earliest joiner takes over as Leader, an empty Group closes
+create or replace function public.group_drop(gid uuid, uid uuid) returns void
+language plpgsql volatile security definer set search_path = public as $$
+declare nxt uuid;
+begin
+  perform 1 from groups where id = gid for update;
+  delete from group_players where group_id = gid and user_id = uid;
+  select user_id into nxt from group_players where group_id = gid order by joined_at, user_id limit 1;
+  if nxt is null then delete from groups where id = gid;
+  else update groups set leader = case when leader = uid then nxt else leader end, changed_at = now() where id = gid;
+  end if;
+end $$;
+
+create or replace function public.group_check_start(gstart timestamptz) returns void
+language plpgsql stable as $$
+begin
+  if gstart is not null and (gstart < now() - interval '1 hour' or gstart > now() + interval '14 days') then
+    raise exception 'Pick a start time within the next two weeks.';
+  end if;
+end $$;
+
+create or replace function public.group_leave() returns void
+language plpgsql volatile security definer set search_path = public as $$
+declare gid uuid;
+begin
+  select group_id into gid from group_players where user_id = auth.uid();
+  if gid is not null then perform group_drop(gid, auth.uid()); end if;
+end $$;
+
+create or replace function public.group_create(act text, gtitle text, gnote text, gstart timestamptz, cid uuid) returns uuid
+language plpgsql volatile security definer set search_path = public as $$
+declare c saved_characters; gid uuid;
+begin
+  perform need_member();
+  c := my_character(cid);
+  if act = 'other' and coalesce(btrim(gtitle), '') = '' then raise exception 'Say what the group is for.'; end if;
+  perform group_check_start(gstart);
+  perform group_leave();
+  insert into groups (activity, title, note, starts_at, leader)
+    values (act, case when act = 'other' then left(btrim(gtitle), 40) end, nullif(left(btrim(coalesce(gnote, '')), 200), ''), gstart, auth.uid())
+    returning id into gid;
+  insert into group_players (group_id, user_id, name, class, spec, role) values (gid, auth.uid(), c.name, c.class, c.spec, c.role);
+  return gid;
+end $$;
+
+-- join a Group, leaving any other one
+create or replace function public.group_join(gid uuid, cid uuid) returns void
+language plpgsql volatile security definer set search_path = public as $$
+declare c saved_characters; old uuid;
+begin
+  perform need_member();
+  c := my_character(cid);
+  perform close_stale_groups();
+  select group_id into old from group_players where user_id = auth.uid();
+  if old = gid then return; end if;
+  -- lock both Groups in one fixed order, so two Members swapping Groups can't deadlock
+  perform 1 from groups where id in (gid, old) order by id for update;
+  if not exists (select 1 from groups where id = gid) then raise exception 'That group has closed.'; end if;
+  if (select count(*) from group_players where group_id = gid) >= 5 then raise exception 'That group is full.'; end if;
+  perform group_leave();
+  insert into group_players (group_id, user_id, name, class, spec, role) values (gid, auth.uid(), c.name, c.class, c.spec, c.role);
+  update groups set changed_at = now() where id = gid;
+end $$;
+
+create or replace function public.group_need_leader(gid uuid) returns void
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform need_member();
+  if not exists (select 1 from groups where id = gid and leader = auth.uid()) then raise exception 'Only the group''s leader can do that.'; end if;
+end $$;
+
+create or replace function public.group_remove(gid uuid, uid uuid) returns void
+language plpgsql volatile security definer set search_path = public as $$
+begin
+  perform group_need_leader(gid);
+  if uid = auth.uid() then raise exception 'Use Leave to leave your own group.'; end if;
+  perform group_drop(gid, uid);
+end $$;
+
+create or replace function public.group_close(gid uuid) returns void
+language plpgsql volatile security definer set search_path = public as $$
+begin
+  perform group_need_leader(gid);
+  delete from groups where id = gid;
+end $$;
+
+create or replace function public.group_update(gid uuid, gnote text, gstart timestamptz) returns void
+language plpgsql volatile security definer set search_path = public as $$
+begin
+  perform group_need_leader(gid);
+  -- check the start time only when it changes, so a note can still be edited after the start
+  if date_trunc('minute', gstart) is distinct from (select date_trunc('minute', starts_at) from groups where id = gid) then
+    perform group_check_start(gstart);
+  end if;
+  update groups set note = nullif(left(btrim(coalesce(gnote, '')), 200), ''), starts_at = gstart, changed_at = now() where id = gid;
+end $$;
+
+-- the board: closes Stale Groups first, then every open Group with its players
+create or replace function public.group_board() returns jsonb
+language plpgsql volatile security definer set search_path = public as $$
+begin
+  perform need_member();
+  perform close_stale_groups();
+  return coalesce((select jsonb_agg(jsonb_build_object('id', g.id, 'activity', g.activity, 'title', g.title, 'note', g.note,
+      'starts_at', g.starts_at, 'created_at', g.created_at, 'leader', g.leader,
+      'players', (select jsonb_agg(to_jsonb(p) - 'group_id' order by p.joined_at) from group_players p where p.group_id = g.id)))
+    from groups g), '[]'::jsonb);
+end $$;
+
+alter table public.saved_characters enable row level security;
+alter table public.groups           enable row level security;
+alter table public.group_players    enable row level security;
+alter table public.member_activity  enable row level security;
+revoke all on public.saved_characters, public.groups, public.group_players, public.member_activity from anon, authenticated;
+grant select, insert, update, delete on public.saved_characters to authenticated;
+grant select on public.groups, public.group_players to authenticated;    -- reads for live updates; writes go through the functions
+drop policy if exists saved_characters_own on public.saved_characters;
+drop policy if exists groups_read on public.groups;
+drop policy if exists group_players_read on public.group_players;
+create policy saved_characters_own on public.saved_characters for all to authenticated
+  using (user_id = auth.uid() and is_member()) with check (user_id = auth.uid() and is_member());
+create policy groups_read        on public.groups        for select to authenticated using (is_member());
+create policy group_players_read on public.group_players for select to authenticated using (is_member());
+
+revoke all on function public.close_stale_groups(), public.my_character(uuid), public.group_drop(uuid, uuid),
+  public.group_check_start(timestamptz), public.group_need_leader(uuid) from public, anon, authenticated;
+revoke all on function public.group_board(), public.group_create(text, text, text, timestamptz, uuid), public.group_join(uuid, uuid),
+  public.group_leave(), public.group_remove(uuid, uuid), public.group_close(uuid), public.group_update(uuid, text, timestamptz),
+  public.site_active() from public, anon;
+grant execute on function public.group_board(), public.group_create(text, text, text, timestamptz, uuid), public.group_join(uuid, uuid),
+  public.group_leave(), public.group_remove(uuid, uuid), public.group_close(uuid), public.group_update(uuid, text, timestamptz),
+  public.site_active() to authenticated;
+
+-- live updates for the Group Finder (Supabase Realtime)
+do $$ begin
+  alter publication supabase_realtime add table public.groups;
+exception when others then null; end $$;
+do $$ begin
+  alter publication supabase_realtime add table public.group_players;
+exception when others then null; end $$;
 
 -- >>> BIS SEED (generated by tools/bis_seed.py; edit the lists on the site instead)
 insert into public.bis_items (class, spec, tier, slot, rank, item_id, name, source)
