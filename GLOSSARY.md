@@ -33,7 +33,7 @@ The thing a Group is formed to do: a dungeon (each wing counted on its own), or 
 _Avoid_: Event, content, instance
 
 **Role**:
-What a player does in a Group: tank, healer or damage. It defaults from the Character's spec and the player can change it. A Group has no fixed Role makeup.
+What a player does in a Group: Tank, Healer or DPS. It defaults from the Character's spec and the player can change it. A Group has no fixed Role makeup.
 _Avoid_: Position, slot
 
 **Open Group**:

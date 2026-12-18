@@ -1,0 +1,27 @@
+/* Group Finder page (on top of raid.css + parses.css) */
+.gf-form{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.gf-form label{display:flex;flex-direction:column;gap:3px;font-size:15px;color:var(--muted)}
+.gf-form .btn{align-self:flex-start}
+.gf-when{border:1px solid var(--line);border-radius:6px;padding:6px 10px;margin:0;display:flex;flex-direction:column;gap:6px}
+.gf-when legend{font-size:14px;color:var(--muted);padding:0 4px}
+.gf-when label{flex-direction:row;align-items:center;gap:6px;flex-wrap:wrap;color:var(--text)}
+.gf-char{display:flex;align-items:center;gap:7px;padding:5px 0;border-bottom:1px solid rgba(217,169,87,.12)}
+.gf-name,.gf-link{all:unset;cursor:pointer;font-weight:700;color:var(--cc,var(--text))}
+.gf-name:hover,.gf-link:hover{text-decoration:underline}
+.gf-name:focus-visible,.gf-link:focus-visible,.x:focus-visible{outline:1px dashed var(--gold)}
+.gf-char .muted{flex:1}
+.x{all:unset;cursor:pointer;color:var(--muted);padding:2px 6px;border-radius:4px}
+.x:hover{color:#ff6b5b;background:rgba(255,107,91,.12)}
+.gf-head{margin:0 0 4px}
+.gf-group.mine{border-color:var(--gold);box-shadow:0 0 0 2px rgba(217,169,87,.3),0 12px 32px rgba(0,0,0,.35)}
+.gf-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.gf-top h3{margin:0;font-size:19px;color:var(--gold-hi)}
+.gf-count{font:700 13px Cinzel,serif;letter-spacing:.08em;border:1px solid var(--line);border-radius:4px;padding:3px 8px;white-space:nowrap}
+.gf-count.full{background:rgba(123,224,123,.15);border-color:rgba(123,224,123,.5);color:#9fe08f}
+.gf-note{font-style:italic;margin:8px 0}
+.gf-players{list-style:none;padding:0;margin:8px 0;display:flex;flex-direction:column;gap:4px}
+.gf-players li{display:flex;align-items:center;gap:7px}
+.gf-players b{color:var(--cc)}
+.gf-tag{font:700 10px Cinzel,serif;letter-spacing:.1em;text-transform:uppercase;color:#1a0503;background:var(--gold);border-radius:3px;padding:1px 5px}
+.gf-actions{display:flex;gap:8px;flex-wrap:wrap}
+.gf-edit{border-top:1px solid var(--line);padding-top:10px}
